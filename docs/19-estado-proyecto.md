@@ -30,7 +30,7 @@ Para preguntas sobre el código, usar primero el grafo: `python -m graphify quer
 
 | Tema | Estado |
 | --- | --- |
-| Disco del servidor | Dos llenadas: 2026-11-02 (imágenes de Docker) y 2026-12-02 (`raw_traffic` 7,8 GB por el bucle de huellas; se vació). **Falta** activar la limpieza automática de Docker en Coolify y revisar `df -h /` antes de cada despliegue (regla: ≥5 GB libres). |
+| Disco del servidor | Dos llenadas: 2026-11-02 (imágenes de Docker) y 2026-12-02 (`raw_traffic` 7,8 GB por el bucle de huellas; se vació). **Falta** activar la limpieza automática de Docker en Coolify y revisar `df -h /` antes de cada despliegue (regla: ≥5 GB libres). `Dockerfile` listo (2026-12-02) para dejar Railpack: falta cambiar el Build Pack en Coolify (`docs/06` → "Build con Dockerfile"). |
 | Servidor de producción | Se llama `grupo-alco-test-ubuntu-4gb-nbg1-1` (¿pruebas, Nuremberg?). Los equipos tienen la IP fija: confirmar si es el definitivo antes de conectar más. |
 | Respaldos de la base | No se ha confirmado que existan fuera del servidor ni que se puedan restaurar. |
 | Facial `FK_DEV` | Sin diagnóstico: o el equipo aplicó el nombre y el rekey falló porque el destino existía, o el equipo vuelve solo a `FK_DEV`. Hace falta mirarlo con el equipo conectado. |

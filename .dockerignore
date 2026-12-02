@@ -1,0 +1,33 @@
+# Contexto de build de Docker (ver Dockerfile y docs/06-infrastructure.md).
+# Lo que no está aquí entra a la imagen: mantenerla chica y sin secretos.
+
+# Secretos y datos personales: nunca a la imagen
+.env*
+!.env.example
+imports/
+results/
+results.json
+scripts/results/
+docs/
+
+# Se generan dentro del build
+node_modules/
+.next/
+.next-qa/
+*.tsbuildinfo
+next-env.d.ts
+
+# No se usan al correr
+.git/
+.claude/
+graphify-out/
+e2e/
+__tests__/
+test-results/
+playwright-report/
+blob-report/
+**/*.test.ts
+HANDOFF.md
+Dockerfile
+.dockerignore
+docker-compose.yml
