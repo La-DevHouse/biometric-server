@@ -102,6 +102,13 @@ esas capas.
   `.env*`, `docs/`, `imports/`, `results*`, pruebas).
 - Si se agrega una dependencia nativa, revisar que la limpieza de binarios musl de
   `prod-deps` no la rompa.
+- **Caché de Railpack (medido 2026-12-02):** Railpack construía con su propio BuildKit
+  (contenedor `buildx_buildkit_coolify-railpack0`), cuyo caché vive en el volumen
+  `buildx_buildkit_coolify-railpack0_state` y llegó a **10,8 GB**. Ni `docker image
+  prune` ni `docker builder prune` lo tocan (limpian el builder por defecto). Con los
+  dos servicios en Dockerfile ya no se usa: se borró con `docker buildx rm
+  coolify-railpack` (funciona con el builder detenido; `buildx prune` falla si lo
+  está). Si un servicio vuelve a Railpack, Coolify lo recrea y el caché vuelve a crecer.
 
 **Nota operativa:** el terminal web de Coolify para el servicio de BD es inestable (WebSocket detrás del proxy). Para `psql`, entrar por SSH al server: `ssh root@<ip>` → `docker exec -it <container> psql -U postgres -d postgres`.
 
