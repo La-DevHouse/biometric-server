@@ -345,8 +345,8 @@
     "semantic_hash": "9e09241799026ac05be315a2f0b50055"
   },
   "CLAUDE.md": {
-    "mtime": 1796240644.7694397,
-    "ast_hash": "dc9526a219229853f143f8904b90fd95",
+    "mtime": 1796241052.442445,
+    "ast_hash": "ad2b80c6e9a178e73031915c550b2c9b",
     "semantic_hash": ""
   },
   "README.md": {
@@ -1560,8 +1560,8 @@
     "semantic_hash": ""
   },
   "docs/00-index.md": {
-    "mtime": 1792419100.3990767,
-    "ast_hash": "204817e9a304f8f5a93f767ca601f65e",
+    "mtime": 1796241048.2660794,
+    "ast_hash": "793128081aaf9fd90fe1ea26e1759445",
     "semantic_hash": ""
   },
   "docs/01-requirements.md": {
@@ -1590,8 +1590,8 @@
     "semantic_hash": ""
   },
   "docs/06-infrastructure.md": {
-    "mtime": 1792382537.1241565,
-    "ast_hash": "91c4fba5bdc63e46f9120ea55583a3a0",
+    "mtime": 1796245648.9631312,
+    "ast_hash": "5c729ddcad8d25aabc8e2e4b01f702ad",
     "semantic_hash": ""
   },
   "docs/07-admin-ux-spec.md": {
@@ -1747,6 +1747,56 @@
   "public/logo-alco.jpg": {
     "mtime": 1788884888.7147944,
     "ast_hash": "24c542a176596d45e228c5c7bf911474",
+    "semantic_hash": ""
+  },
+  ".claude/skills/graphify/SKILL.md": {
+    "mtime": 1794154554.070268,
+    "ast_hash": "27332bcad618129dbd265b54d42b6ad7",
+    "semantic_hash": ""
+  },
+  ".claude/skills/graphify/references/add-watch.md": {
+    "mtime": 1794154554.0732884,
+    "ast_hash": "58c888b5ec0689a886543dd765c1acc9",
+    "semantic_hash": ""
+  },
+  ".claude/skills/graphify/references/exports.md": {
+    "mtime": 1794154554.0742881,
+    "ast_hash": "ecc0c36852fee4ba6280cdf2b9149039",
+    "semantic_hash": ""
+  },
+  ".claude/skills/graphify/references/extraction-spec.md": {
+    "mtime": 1794154554.075288,
+    "ast_hash": "024c6f2a3c146b03c72cc871dc56ed3c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/graphify/references/github-and-merge.md": {
+    "mtime": 1794154554.0762875,
+    "ast_hash": "aa0e7ef186392cad062e60483ca7dbbf",
+    "semantic_hash": ""
+  },
+  ".claude/skills/graphify/references/hooks.md": {
+    "mtime": 1794154554.0772882,
+    "ast_hash": "0045c2f12c69bff3a641a8908a1ac057",
+    "semantic_hash": ""
+  },
+  ".claude/skills/graphify/references/query.md": {
+    "mtime": 1794154554.0782933,
+    "ast_hash": "852ef14334d60a75ae666ea103d4c4f0",
+    "semantic_hash": ""
+  },
+  ".claude/skills/graphify/references/transcribe.md": {
+    "mtime": 1794154554.0792902,
+    "ast_hash": "5c6a9af05d12b5797b2fa8b9493dcc37",
+    "semantic_hash": ""
+  },
+  ".claude/skills/graphify/references/update.md": {
+    "mtime": 1794154554.0812879,
+    "ast_hash": "07bf4293ea21b4e00a9655dd4e7f0af5",
+    "semantic_hash": ""
+  },
+  "docs/19-estado-proyecto.md": {
+    "mtime": 1796245648.9651442,
+    "ast_hash": "f07ad9da4761b7d8f1c06f2343db4830",
     "semantic_hash": ""
   }
 }
