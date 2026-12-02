@@ -1,0 +1,9 @@
+# Fuera del grafo: audios de reuniones (traen datos personales), lo generado y artefactos de pruebas.
+docs/audios-reuniones/
+docs/reuniones/**/00-audio-*
+docs/reuniones/**/00-transcripcion-*.txt
+e2e/.artifacts/
+graphify-out/
+.next/
+.next-qa/
+node_modules/

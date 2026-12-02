@@ -79,3 +79,6 @@ docs/adempiere/exports/**
 # dictados en voz alta. Quedan solo en la máquina; se versionan los .md ya depurados.
 docs/reuniones/**/00-audio-*
 docs/reuniones/**/00-transcripcion-*.txt
+
+# Audios de reuniones sin procesar: traen datos personales dictados en voz alta.
+docs/audios-reuniones/

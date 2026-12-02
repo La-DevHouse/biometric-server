@@ -19,7 +19,15 @@ Ver `docs/00-index.md` para el índice completo con descripción de cada documen
 | 05  | `docs/05-commands-catalog.md`     | Catálogo de comandos con gotchas verificados (antes `COMANDOS.md`)               |
 | 06  | `docs/06-infrastructure.md`       | Hetzner, Coolify, networking, plan de migración a producción                     |
 
-**Antes de trabajar en este repo, leer `docs/00-index.md` y los documentos relevantes a la tarea.** El código hoy es un monolito Next.js funcional (con simulador, sniffer, tests E2E, panel admin) que debe evolucionar hacia la separación de servicios descrita en `docs/02-architecture.md`.
+**Antes de trabajar en este repo, leer `docs/19-estado-proyecto.md` (estado actual, pendientes, cómo se trabaja), `docs/00-index.md` y los documentos relevantes a la tarea.**
+
+## Graphify
+
+Este repo tiene un grafo del código en `graphify-out/` (commiteado). Para preguntas de "qué existe", "dónde se usa" o "cómo se conecta", usarlo **antes** de leer archivos crudos: devuelve un subgrafo chico y ahorra tokens.
+
+- `python -m graphify query "<pregunta>" --budget 1500` · `python -m graphify explain "<símbolo>"` · `python -m graphify path "<A>" "<B>"` · `python -m graphify affected "<símbolo>"` (qué se rompe si cambia).
+- En esta máquina el ejecutable `graphify.exe` está bloqueado por la política de Windows: usar siempre `python -m graphify`.
+- Después de cambiar código: `python -m graphify update .` (sin IA, gratis). El grafo cubre el código; las decisiones están en `docs/`. El código hoy es un monolito Next.js funcional (con simulador, sniffer, tests E2E, panel admin) que debe evolucionar hacia la separación de servicios descrita en `docs/02-architecture.md`.
 
 ## Contexto operativo clave (resumen — detalle en /docs)
 
