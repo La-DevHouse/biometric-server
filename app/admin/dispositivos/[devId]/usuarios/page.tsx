@@ -12,7 +12,10 @@ import { RenameUserDialog } from "@/components/admin/RenameUserDialog";
 import { ChangePrivilegeDialog } from "@/components/admin/ChangePrivilegeDialog";
 import { DeleteUserDialog } from "@/components/admin/DeleteUserDialog";
 import { ViewBiometricsDialog } from "@/components/admin/ViewBiometricsDialog";
-import { syncUsersAction } from "@/app/admin/actions";
+import { resumeChangeUserIdAction, syncUsersAction } from "@/app/admin/actions";
+import { ChangeUserIdDialog, type ChangeUserIdCandidate } from "@/components/admin/ChangeUserIdDialog";
+import { unassignedMarks } from "@/lib/operations/deviceUserAlias";
+import { needsResume } from "@/lib/operations/changeUserId";
 import { deviceSyncState } from "@/lib/sync/reconcile";
 import { PRIVILEGE_SCREEN_LABEL } from "@/lib/operations";
 import { cx } from "@/lib/cx";
@@ -94,12 +97,44 @@ export default async function DeviceUsersPage({ params }: { params: Promise<{ de
   };
   const p = state.plan;
 
+  // Cambiar ID (solo administradores): para los IDs que no son la cédula de nadie. Se
+  // puede elegir a quien esté en el alcance del equipo y todavía no esté con su cédula.
+  const unknownRows = access.isAdmin ? users.filter((u) => !state.employeeByUser.has(u.user_id)) : [];
+  const present = new Set(users.map((u) => u.user_id));
+  const candidates: ChangeUserIdCandidate[] = state.inScope
+    .filter((e) => !present.has(e.cedula))
+    .map((e) => ({ employeeId: e.employeeId, name: e.name, cedula: e.cedula }))
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+  const marksByUser = new Map(
+    await Promise.all(unknownRows.map(async (u) => [u.user_id, await unassignedMarks(devId, u.user_id)] as const))
+  );
+  // Cambios de ID que se cortaron después de borrar el ID viejo: se reanudan desde su copia.
+  const pendingResumes = access.isAdmin
+    ? (
+        await prisma.operations.findMany({
+          where: { dev_id: devId, kind: "CHANGE_USER_ID" },
+          orderBy: { id: "desc" },
+          select: { user_id: true, stage: true, plan_json: true, label: true },
+        })
+      ).filter((o, i, all) => all.findIndex((x) => x.user_id === o.user_id) === i && needsResume(o.stage, o.plan_json ? JSON.parse(o.plan_json) : null))
+    : [];
+
   const actions = (u: UserRow) => (
     <>
       {access.canEdit && <RenameUserDialog devId={devId} userId={u.user_id} currentName={u.user_name || ""} />}
       {access.canEdit && <ChangePrivilegeDialog devId={devId} userId={u.user_id} currentPrivilege={u.user_privilege} />}
       <ViewBiometricsDialog devId={devId} userId={u.user_id} />
       {/* Borrar un usuario del equipo borra sus huellas: solo administradores (docs/18). */}
+      {access.isAdmin && marksByUser.has(u.user_id) && (
+        <ChangeUserIdDialog
+          devId={devId}
+          userId={u.user_id}
+          userName={u.user_name || ""}
+          fingerprints={u.bio_count}
+          marks={marksByUser.get(u.user_id)!}
+          candidates={candidates}
+        />
+      )}
       {access.canEditFingerprints && (
         <DeleteUserDialog inScope={inScope.has(u.user_id)} devId={devId} userId={u.user_id} userName={u.user_name || ""} />
       )}
@@ -137,6 +172,23 @@ export default async function DeviceUsersPage({ params }: { params: Promise<{ de
         )}
       </div>
 
+      {pendingResumes.map((o) => (
+        <div key={o.user_id} className="flex flex-wrap items-center justify-between gap-3 border border-accent2 p-3 text-sm">
+          <p className="m-0">
+            <strong>Cambio de ID sin terminar:</strong> {o.label}. Se cortó después de borrar el ID viejo; su copia quedó
+            guardada en el servidor.
+          </p>
+          <OpButton
+            action={resumeChangeUserIdAction}
+            hidden={{ dev_id: devId, user_id: o.user_id ?? "" }}
+            title="Reanudar"
+            description="Termina el cambio desde la copia guardada: crea el usuario y le copia las huellas que falten. El equipo tiene que estar en línea."
+          >
+            Reanudar
+          </OpButton>
+        </div>
+      ))}
+
       {state.frozen ? (
         <p className="m-0 text-sm text-text/70">
           Sin sede activa: el equipo está congelado, no se agrega ni se quita a nadie.
@@ -159,7 +211,7 @@ export default async function DeviceUsersPage({ params }: { params: Promise<{ de
             </Bucket>
             <Bucket
               title="IDs que no son la cédula de ningún empleado (no se tocan)"
-              hint="Si es alguien con un ID viejo (no su cédula): cuando su copia con cédula esté en el equipo, borre el ID viejo desde esta lista y sus marcaciones pasan a la cédula (docs/10 §4.5)."
+              hint="Si es alguien con un ID viejo (no su cédula), un administrador puede pasarlo a su cédula con “Cambiar ID” en la tabla de abajo: conserva sus huellas y le asigna sus marcaciones."
             >
               {p.unknownUsers.map((u) => `${u} — ${users.find((x) => x.user_id === u)?.user_name ?? "?"}`)}
             </Bucket>

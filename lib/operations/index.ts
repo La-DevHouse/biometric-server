@@ -23,6 +23,8 @@ import {
   BACKGROUND_PRIORITY,
 } from "./queue";
 import {
+  employeeByDeviceUserId,
+  MAX_FINGERPRINTS,
   cedulaDigits,
   desiredFingerprints,
   usedSlots,
@@ -32,6 +34,8 @@ import {
 } from "@/lib/fingerprints";
 import { sweepStaleOperations } from "./advance";
 import { fullPlan, interruptedYearPlan, logDataParams, planSteps, sincePlan, yearPlan, type SyncLogsPlan } from "./syncLogs";
+import { CHANGE_USER_ID_STEPS, needsResume, newChangeUserIdPlan, resumePlan, type ChangeUserIdPlan } from "./changeUserId";
+import { applicableDevices } from "@/lib/scope";
 import { isDeviceOnline } from "@/lib/deviceStatus";
 import { isPlaceholderDevId } from "@/lib/deviceIdentity";
 import { LOOKS_LIKE_SERIAL, serialCorrectionReason } from "@/lib/deviceRekey";
@@ -360,6 +364,74 @@ export async function startDeleteUser(
     priority: priorityOf(opts),
   });
   await queueCommandForOperation(id, devId, "GET_DEVICE_STATUS", {});
+  return { id, warning: offlineWarning(dev) };
+}
+
+/**
+ * "Cambiar ID" (lib/operations/changeUserId): pasa a un usuario del equipo con un ID
+ * que no es la cédula de nadie a la cédula de un empleado. Valida todo lo que se puede
+ * saber sin tocar el equipo; si una operación anterior se cortó después de borrar el ID
+ * viejo, la reanuda desde su copia.
+ */
+export async function startChangeUserId(
+  devId: string,
+  input: { oldUserId: string; employeeId: number; marksFrom: string | null; actorId: number | null; resume?: boolean }
+): Promise<StartResult> {
+  const dev = await ensureDevice(devId);
+  const oldUserId = input.oldUserId.trim();
+  const previous = await getAsync<{ id: number; stage: string; plan_json: string | null }>(
+    `SELECT id, stage, plan_json FROM operations WHERE kind = 'CHANGE_USER_ID' AND dev_id = ? AND user_id = ? ORDER BY id DESC LIMIT 1`,
+    [devId, oldUserId]
+  );
+  if (previous && !TERMINAL_STAGES.has(previous.stage as OperationStage)) return { id: previous.id };
+  const prevPlan: ChangeUserIdPlan | null = previous?.plan_json ? JSON.parse(previous.plan_json) : null;
+
+  let plan: ChangeUserIdPlan;
+  let first: { cmd: string; params: Record<string, unknown> };
+  if (input.resume) {
+    if (!previous || !needsResume(previous.stage, prevPlan)) throw new Error("No hay un cambio de ID pendiente de reanudar para este usuario.");
+    plan = resumePlan(prevPlan!);
+    first = { cmd: "GET_DEVICE_STATUS", params: {} };
+  } else {
+    if (previous && needsResume(previous.stage, prevPlan)) {
+      throw new Error(`Hay un cambio de ID de ${oldUserId} que se cortó a mitad de camino: use “Reanudar”.`);
+    }
+    const device = await prisma.devices.findUnique({ where: { dev_id: devId }, select: { reported_dev_id: true, firmware: true } });
+    if (isPlaceholderDevId(device?.reported_dev_id) || /FC\d/i.test(device?.firmware ?? "")) {
+      throw new Error("Es un equipo facial: todavía no se sabe copiar un rostro a otro ID, así que no se puede cambiar el ID aquí.");
+    }
+    const employee = await prisma.employee.findUnique({ where: { id: input.employeeId }, select: { national_id: true, first_name: true, last_name: true } });
+    if (!employee) throw new Error("La persona no existe.");
+    const newUserId = cedulaDigits(employee.national_id);
+    if (!/^\d+$/.test(newUserId) || Number(newUserId) > 0xffffffff) throw new Error(`La cédula ${employee.national_id} no sirve como ID del equipo.`);
+    if (newUserId === oldUserId) throw new Error("El usuario ya tiene la cédula de esa persona como ID.");
+    if (await employeeByDeviceUserId(oldUserId)) {
+      throw new Error(`El ID ${oldUserId} es la cédula de un empleado: este cambio es para IDs que no son la cédula de nadie.`);
+    }
+    // Si la persona no está en el alcance de este equipo, la sincronización la quitaría enseguida.
+    if (!(await applicableDevices(input.employeeId)).includes(devId)) {
+      throw new Error(
+        `${employee.first_name} ${employee.last_name} no tiene contrato vigente con la empresa de este equipo: la sincronización la quitaría. Primero regístrele el contrato.`
+      );
+    }
+    const cached = await prisma.users.findMany({ where: { dev_id: devId, user_id: { in: [oldUserId, newUserId] } }, select: { user_id: true } });
+    if (!cached.some((u) => u.user_id === oldUserId)) throw new Error(`El ID ${oldUserId} no está en la última lectura del equipo. Relea los usuarios.`);
+    if (cached.some((u) => u.user_id === newUserId)) throw new Error(`El ID ${newUserId} ya existe en el equipo.`);
+    if (input.marksFrom && !/^\d{4}-\d{2}-\d{2}$/.test(input.marksFrom)) throw new Error("Fecha inválida.");
+    const expectedFps = await prisma.enroll_data.count({ where: { dev_id: devId, user_id: oldUserId, backup_number: { gte: 0, lt: MAX_FINGERPRINTS } } });
+    plan = newChangeUserIdPlan({ oldUserId, newUserId, employeeId: input.employeeId, marksFrom: input.marksFrom, actorId: input.actorId, expectedFps });
+    first = { cmd: "GET_DEVICE_STATUS", params: {} };
+  }
+
+  const id = await createOperation({
+    kind: "CHANGE_USER_ID",
+    label: `${OPERATION_LABELS.CHANGE_USER_ID} ${plan.oldUserId} → ${plan.newUserId}${input.resume ? " (reanudado)" : ""}`,
+    devId,
+    userId: plan.oldUserId,
+    stepTotal: CHANGE_USER_ID_STEPS,
+    plan,
+  });
+  await queueCommandForOperation(id, devId, first.cmd, first.params);
   return { id, warning: offlineWarning(dev) };
 }
 

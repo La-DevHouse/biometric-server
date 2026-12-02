@@ -778,6 +778,37 @@ GET_USER_INFO (equipo origen)  →  blob de 612 bytes
 sede y ya está dado de alta en el equipo destino), usar `SET_ENROLL_DATA`. Es
 quirúrgico y evita por completo el reindexado.
 
+### Cambiar el ID de un usuario en el mismo equipo (2026-11-16)
+
+Equipo → Usuarios → "Cambiar ID", solo administradores (`lib/operations/changeUserId.ts`). Sirve
+para quien quedó en el equipo con un ID que no es su cédula, y lo pasa a la cédula de un empleado.
+No hay un comando que cambie un ID, y `SET_USER_INFO` sobre un usuario existente reindexa. Por eso
+se combinan las piezas ya verificadas:
+
+1. `GET_DEVICE_STATUS`, `GET_USER_INFO` del ID viejo (forma de 612 B) y `GET_USER_ID_LIST`. La
+   copia de las huellas queda en el plan de la operación. **Se detiene sin tocar nada** en estos
+   casos:
+   - no puede leer al usuario;
+   - el usuario tiene rostro, contraseña o tarjeta (backup 10–12, sin receta verificada);
+   - la lectura trae menos huellas de las que el servidor conocía;
+   - el ID nuevo ya está en el equipo.
+
+   Tampoco se ofrece en faciales, ni para personas fuera del alcance del equipo, porque la
+   sincronización las quitaría enseguida.
+2. **Primero `DELETE_USER` del viejo,** verificado por totales. Hay dos razones: si un firmware
+   rechazara un dedo ya registrado, así no hay con qué chocar, y mientras el viejo exista el equipo
+   sigue marcando con él (T8b).
+3. `SET_USER_INFO` del nuevo, sin huellas, y `SET_ENROLL_DATA` de cada huella con el offset 608
+   cambiado. Se verifica con los totales y se hacen hasta 3 vueltas.
+4. Si el equipo no crea el nuevo, **restaura el viejo** desde la copia. Si se corta después de
+   borrar, la operación se puede **reanudar** desde el panel.
+5. Las marcaciones del ID viejo pasan a la persona con `attendance_logs.employee_id`, sin
+   reescribir el ID. La equivalencia queda en `device_user_alias`, así lo que llegue después con
+   ese ID también es suyo, y se recalcula su asistencia en ese período.
+
+**Sin verificar en hardware:** la cadena completa contra un equipo real. Cada paso suelto sí está
+verificado (2026-09-07 y 2026-09-26).
+
 ### La receta que NO funciona (y por qué)
 
 Leer con `GET_ENROLL_DATA` (blob de **524 bytes**) y copiarlo tal cual. Se probó

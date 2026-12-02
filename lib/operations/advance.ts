@@ -13,6 +13,7 @@ import { upsertUserFromInfo, UserInfoResult } from "./persist";
 import { advanceAddEmployeesBatch } from "./batch";
 import { advanceClearLogs } from "./clearLogs";
 import { advanceSyncLogs, LOG_DEVICE_GONE_MS, LOG_WINDOW_TIMEOUT_MS } from "./syncLogs";
+import { advanceChangeUserId } from "./changeUserId";
 import {
   ingestUserInfo,
   usedSlots,
@@ -164,6 +165,8 @@ export async function advanceOperationForCommand(input: AdvanceInput): Promise<v
     "CLEAR_LOGS",
     // Marcaciones en lotes: un lote que falla se divide o se anota, y se sigue con los demás.
     "SYNC_LOGS",
+    // Cambiar ID: deciden los totales del equipo, no los códigos de retorno (changeUserId.ts).
+    "CHANGE_USER_ID",
   ];
   if (!input.ok && !SELF_HANDLED.includes(op.kind)) {
     await finishOperation(
@@ -193,6 +196,10 @@ export async function advanceOperationForCommand(input: AdvanceInput): Promise<v
 
     case "SYNC_LOGS":
       await advanceSyncLogs(op, input);
+      break;
+
+    case "CHANGE_USER_ID":
+      await advanceChangeUserId(op, input);
       break;
 
     case "RENAME_USER":
@@ -1383,6 +1390,35 @@ export async function sweepStaleOperations(): Promise<number> {
         console.error("[operations] fallo al resolver un timeout de verificación:", op.id, err);
         // Falls through to the generic error path below.
       }
+    }
+
+    // Cambiar ID: un paso sin respuesta no corta la cadena: los totales del equipo deciden
+    // (o, antes de borrar, se detiene sin tocar nada). Con el equipo ausente se corta, y
+    // si ya había borrado el ID viejo queda para "Reanudar" (changeUserId.ts).
+    if (op.kind === "CHANGE_USER_ID" && transId) {
+      const gone = !op.device_last_seen_at || now - op.device_last_seen_at > DEVICE_GONE_MS;
+      if (!gone) {
+        try {
+          await advanceOperationForCommand({
+            opId: op.id, devId: op.dev_id, transId, cmdCode: "TIMEOUT",
+            ok: false, returnCode: "TIMEOUT", resultJson: null, binaries: [],
+          });
+          expired++;
+          continue;
+        } catch (err) {
+          console.error("[operations] fallo al resolver un paso de Cambiar ID sin respuesta:", op.id, err);
+        }
+      }
+      const deleted = op.plan_json ? !!JSON.parse(op.plan_json).deleted : false;
+      await finishOperation(
+        op.id,
+        "error",
+        deleted
+          ? "El equipo se desconectó a mitad del cambio. La copia del usuario quedó guardada: use “Reanudar” en Equipo → Usuarios cuando vuelva."
+          : "El equipo se desconectó antes de borrar el ID viejo: no se cambió nada."
+      );
+      expired++;
+      continue;
     }
 
     if (op.kind === "SYNC_LOGS" && op.stage === "sent" && transId) {

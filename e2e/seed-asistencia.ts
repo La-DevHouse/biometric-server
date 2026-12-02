@@ -75,6 +75,17 @@ async function main() {
   await mark(beto.cedula, `${day(4)}080000`); // viernes: presente
   await mark(beto.cedula, `${day(4)}170000`);
 
+  // --id-viejo: un usuario del equipo con un ID que no es la cédula de nadie (Cambiar ID),
+  // con dos marcaciones, y una tercera persona con contrato que todavía no está en el equipo.
+  let oldUser: { userId: string; candidate: { id: number; name: string; cedula: string } } | undefined;
+  if (process.argv.includes("--id-viejo")) {
+    const userId = `77${seed}`;
+    await runAsync(`INSERT INTO users (dev_id, user_id, user_name, user_privilege) VALUES (?, ?, 'Carla V', 'USER')`, [devId, userId]);
+    await mark(userId, `${day(0)}080500`);
+    await mark(userId, `${day(0)}170500`);
+    oldUser = { userId, candidate: await person(3, "Carla", "Vieja") };
+  }
+
   process.stdout.write(
     JSON.stringify({
       companyId: company.id,
@@ -84,6 +95,8 @@ async function main() {
       to: addDays(monday, 4),
       ana,
       beto,
+      devId,
+      oldUser,
     })
   );
   await prisma.$disconnect();

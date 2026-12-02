@@ -21,7 +21,8 @@ export type OperationKind =
   | "PUSH_FINGERPRINT"
   | "ADD_EMPLOYEE_TO_DEVICE"
   | "ADD_EMPLOYEES_BATCH"
-  | "RECONCILE_DEVICE";
+  | "RECONCILE_DEVICE"
+  | "CHANGE_USER_ID";
 
 export type OperationStage =
   | "queued"
@@ -87,6 +88,7 @@ export const OPERATION_LABELS: Record<OperationKind, string> = {
   ADD_EMPLOYEE_TO_DEVICE: "Agregar empleado al equipo",
   ADD_EMPLOYEES_BATCH: "Agregar empleados al equipo",
   RECONCILE_DEVICE: "Sincronizar huellas del equipo",
+  CHANGE_USER_ID: "Cambiar ID",
 };
 
 // 0-9 = dedos (verificado: WS535BW1_BSCS_v1.5.31 solo entrega la forma limpia

@@ -10,6 +10,7 @@ import {
   startRenameUser,
   startChangePrivilege,
   startDeleteUser,
+  startChangeUserId,
   startSyncLogs,
   startClearLogs,
   startClearEnrollData,
@@ -170,6 +171,47 @@ export async function deleteUserAction(_prev: OpActionState, formData: FormData)
   const userId = String(formData.get("user_id") || "");
   try {
     const { id, warning } = await startDeleteUser(devId, userId);
+    await afterStart();
+    return { status: "ok", id, warning };
+  } catch (err) {
+    return opError(err);
+  }
+}
+
+/** Cambiar ID de un usuario del equipo a la cédula de un empleado (lib/operations/changeUserId). Solo administradores. */
+export async function changeUserIdAction(_prev: OpActionState, formData: FormData): Promise<OpActionState> {
+  const devId = String(formData.get("dev_id") || "");
+  const g = await allow({ admin: true, device: devId });
+  if (!g.ok) return { status: "error", message: g.error };
+  const employeeId = Number(formData.get("employee_id"));
+  if (!Number.isInteger(employeeId) || employeeId <= 0) return { status: "error", message: "Elija la persona." };
+  try {
+    const { id, warning } = await startChangeUserId(devId, {
+      oldUserId: String(formData.get("user_id") || ""),
+      employeeId,
+      marksFrom: String(formData.get("marks_from") || "") || null,
+      actorId: g.access.user.id,
+    });
+    await afterStart();
+    return { status: "ok", id, warning };
+  } catch (err) {
+    return opError(err);
+  }
+}
+
+/** Reanuda un "Cambiar ID" que se cortó después de borrar el ID viejo (su copia está guardada). Solo administradores. */
+export async function resumeChangeUserIdAction(_prev: OpActionState, formData: FormData): Promise<OpActionState> {
+  const devId = String(formData.get("dev_id") || "");
+  const g = await allow({ admin: true, device: devId });
+  if (!g.ok) return { status: "error", message: g.error };
+  try {
+    const { id, warning } = await startChangeUserId(devId, {
+      oldUserId: String(formData.get("user_id") || ""),
+      employeeId: 0,
+      marksFrom: null,
+      actorId: g.access.user.id,
+      resume: true,
+    });
     await afterStart();
     return { status: "ok", id, warning };
   } catch (err) {

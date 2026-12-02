@@ -65,6 +65,7 @@ model devices {
   sync_runs            sync_run[]
   sync_holds           sync_hold[]
   site_history         device_site_assignment[]
+  user_aliases         device_user_alias[]
 
   @@index([site_id])
 }
@@ -403,6 +404,7 @@ model employee {
   fingerprints    employee_fingerprint[]
   attendance_days attendance_day[]
   attendance_logs attendance_logs[] // lado nullable de la resolución
+  device_aliases  device_user_alias[]
 
   @@index([last_name, first_name])
   @@index([status])
@@ -860,6 +862,27 @@ model device_site_assignment {
 
   @@index([dev_id])
   @@index([site_id])
+}
+
+/// Equivalencia permanente "en este equipo, el ID X es esta persona" (Cambiar ID,
+/// lib/operations/changeUserId.ts). Las marcaciones de ese ID se le asignan a la
+/// persona (attendance_logs.employee_id) sin reescribir el ID registrado: el ID es
+/// parte de la clave natural y una relectura del equipo las volvería a traer con él.
+/// Las que lleguen después con ese ID también se asignan (persist.resolveLogOwners).
+model device_user_alias {
+  id                Int       @id @default(autoincrement())
+  dev_id            String
+  device            devices   @relation(fields: [dev_id], references: [dev_id], onDelete: Cascade)
+  user_id           String
+  employee_id       Int
+  employee          employee  @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+  /// Desde qué día (null = todas): el mismo ID pudo usarlo otra persona antes.
+  from_date         DateTime? @db.Date
+  actor_app_user_id Int?
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([dev_id, user_id])
+  @@index([employee_id])
 }
 
 /// Historial de horario por contrato (docs/16): el horario de un día es el último

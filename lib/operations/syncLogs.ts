@@ -25,6 +25,7 @@ import { decodeLogData } from "@/lib/protocol";
 import { DEFAULT_TZ, dateKeyInTz } from "@/lib/time";
 import { finishOperation, queueCommandForOperation, setStage, type OperationRow } from "./queue";
 import { insertAttendanceLogs } from "./persist";
+import { resolveLogOwners } from "./deviceUserAlias";
 import type { AdvanceStep } from "./clearLogs";
 
 /** Rango de un GET_LOG_DATA, "YYYYMMDD". Los lotes vecinos comparten el día del borde (el duplicado se descarta). */
@@ -201,14 +202,8 @@ export async function advanceSyncLogs(op: OperationRow, input: AdvanceStep): Pro
     plan.inserted += saved.inserted;
     plan.skipped += saved.skipped;
     plan.older += decoded.length - entries.length;
-    // Resolver a quién pertenece cada marcaje por cédula (user_id = cédula, docs/10 §4.6).
-    await runAsync(
-      `UPDATE attendance_logs al SET employee_id = e.id
-         FROM employee e
-        WHERE al.dev_id = ? AND al.employee_id IS NULL
-          AND regexp_replace(e.national_id, '\\D', '', 'g') = al.user_id`,
-      [op.dev_id]
-    );
+    // A quién pertenece cada marcaje: por cédula (docs/10 §4.6) o por una equivalencia guardada.
+    await resolveLogOwners(op.dev_id);
     const announced = Number(input.resultJson?.log_count);
     if (Number.isFinite(announced) && announced > decoded.length) {
       problem = `el equipo anunció ${announced} y envió ${decoded.length}`;

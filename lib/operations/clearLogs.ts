@@ -19,6 +19,7 @@ import { runAsync, getAsync, NOW_MS } from "@/lib/db";
 import { decodeLogData, type DecodedLogEntry } from "@/lib/protocol";
 import { finishOperation, queueCommandForOperation, setStage, type OperationRow } from "./queue";
 import { insertAttendanceLogs } from "./persist";
+import { resolveLogOwners } from "./deviceUserAlias";
 
 export interface DeviceCounts {
   users: number | null;
@@ -136,13 +137,7 @@ export async function advanceClearLogs(op: OperationRow, input: AdvanceStep): Pr
       const entries = distinctKeys(decoded);
       await insertAttendanceLogs(op.dev_id, entries);
       await runAsync(`UPDATE devices SET last_sync_at = ${NOW_MS} WHERE dev_id = ?`, [op.dev_id]);
-      await runAsync(
-        `UPDATE attendance_logs al SET employee_id = e.id
-           FROM employee e
-          WHERE al.dev_id = ? AND al.employee_id IS NULL
-            AND regexp_replace(e.national_id, '\\D', '', 'g') = al.user_id`,
-        [op.dev_id]
-      );
+      await resolveLogOwners(op.dev_id);
       const stored = await storedCount(op.dev_id, entries);
       if (stored !== entries.length) {
         return stop(`De ${entries.length} marcaciones leídas, solo ${stored} quedaron guardadas en el servidor.`);
