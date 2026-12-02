@@ -66,6 +66,7 @@ model devices {
   sync_holds           sync_hold[]
   site_history         device_site_assignment[]
   user_aliases         device_user_alias[]
+  copy_failures        fingerprint_copy_failure[]
 
   @@index([site_id])
 }
@@ -862,6 +863,22 @@ model device_site_assignment {
 
   @@index([dev_id])
   @@index([site_id])
+}
+
+/// Copia de huella que el equipo no aceptó (SET_ENROLL_DATA respondió OK pero la huella
+/// no aparece): no se reintenta por 24 h (lib/fingerprintQuota). Sin esto, la
+/// sincronización la reintentaba cada corrida, para siempre (incidente 2026-12-02:
+/// equipos llenos, 9 000 escrituras por día y por equipo).
+model fingerprint_copy_failure {
+  id             Int      @id @default(autoincrement())
+  dev_id         String
+  device         devices  @relation(fields: [dev_id], references: [dev_id], onDelete: Cascade)
+  device_user_id String
+  fingerprint_id Int
+  reason         String?
+  failed_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([dev_id, device_user_id, fingerprint_id])
 }
 
 /// Equivalencia permanente "en este equipo, el ID X es esta persona" (Cambiar ID,

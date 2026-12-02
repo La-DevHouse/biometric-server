@@ -868,6 +868,21 @@ para que coincida con el ID destino.
   empieza a marcar de inmediato. Da una receta de migración para IDs viejos (empujar
   la copia con la cédula → borrar el ID viejo); ver `docs/10` §4.5.
 - Máximo 10 huellas por usuario (slots 0–9). Desde el teclado, la número 11 da error.
+- **Capacidad del equipo: 1.000 huellas en total** (`WS535BW1_BSCS_v1.5.31`, visto en producción
+  el 2026-12-02 en los seis equipos de Farmalydo, todos con `fp_count` 1000). **Lleno, `SET_ENROLL_DATA`
+  responde `OK` y no guarda.** Como la copia nunca se confirmaba, la sincronización la reintentaba en
+  cada corrida: ~9.000 escrituras diarias por equipo, y el registro de tráfico llenó el disco del
+  servidor. Desde entonces (`lib/fingerprintQuota.ts`):
+  - hasta 2 huellas por persona y equipo, con 10 % de reserva;
+  - nada se copia a un equipo lleno;
+  - una copia que falló espera 24 h (`fingerprint_copy_failure`);
+  - el panel avisa cuando un equipo llega al 90 %;
+  - capacidad configurable con `DEVICE_FP_CAPACITY`.
+- **Recortar huellas** (Equipo → Usuarios, solo administradores): no hay comando para borrar una sola
+  huella, así que, por usuario, se lee, se borra y se recrea con el mismo ID y 2 huellas. Prefiere las
+  enroladas en ese equipo. Es la misma cadena de "Cambiar ID", en `lib/operations/changeUserId.ts`
+  modo `trim`. Salta a los administradores del equipo y a quien tenga contraseña, tarjeta o rostro.
+  Va de a un usuario en cadena. **Sin verificar contra un equipo real.**
 - **`SET_ENROLL_DATA` sobre un slot OCUPADO responde `OK` y no hace nada** (verificado
   2 veces en `2023081158`: `fp_count` igual, bytes del slot sin cambios, el dedo viejo
   sigue marcando). En un slot **libre** sí agrega (+1 `fp_count`, el dedo copiado de

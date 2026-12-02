@@ -44,6 +44,17 @@ export default async function InicioPage() {
         .join(", ") + (d.devices.offline.length > 4 ? "…" : ""),
       href: "/admin/dispositivos?estado=offline",
     });
+  if (d.attention.fullDevices.length) {
+    const fd = d.attention.fullDevices;
+    const full = fd.filter((x) => x.full).length;
+    attention.push({
+      label: full
+        ? `${full} equipo${full === 1 ? "" : "s"} lleno${full === 1 ? "" : "s"} de huellas${fd.length > full ? ` y ${fd.length - full} casi lleno${fd.length - full === 1 ? "" : "s"}` : ""}`
+        : `${fd.length} equipo${fd.length === 1 ? "" : "s"} casi lleno${fd.length === 1 ? "" : "s"} de huellas`,
+      detail: `${fd.slice(0, 4).map((x) => `${x.name} (${x.fp})`).join(", ")}${fd.length > 4 ? "…" : ""}. Sin espacio no se copian huellas: un administrador puede liberarlo con “Recortar huellas”.`,
+      href: fd.length === 1 ? `/admin/dispositivos/${fd[0].devId}/usuarios` : "/admin/dispositivos",
+    });
+  }
   if (d.attention.withoutRecentMarks.length) {
     const noMarks = d.attention.withoutRecentMarks;
     attention.push({

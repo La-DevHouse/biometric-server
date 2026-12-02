@@ -11,6 +11,7 @@ import {
   startChangePrivilege,
   startDeleteUser,
   startChangeUserId,
+  startTrimFingerprints,
   startSyncLogs,
   startClearLogs,
   startClearEnrollData,
@@ -196,6 +197,48 @@ export async function changeUserIdAction(_prev: OpActionState, formData: FormDat
     return { status: "ok", id, warning };
   } catch (err) {
     return opError(err);
+  }
+}
+
+/** "Recortar huellas": deja 2 por persona en este equipo (lib/operations/changeUserId, modo trim). Solo administradores. */
+export async function trimFingerprintsAction(_prev: OpActionState, formData: FormData): Promise<OpActionState> {
+  const devId = String(formData.get("dev_id") || "");
+  const g = await allow({ admin: true, device: devId });
+  if (!g.ok) return { status: "error", message: g.error };
+  try {
+    const r = await startTrimFingerprints(devId, g.access.user.id);
+    await afterStart();
+    const what = r.users ? `${r.users} usuario(s) con más de 2 huellas: se liberan unas ${r.extra}. ` : "";
+    return { status: "ok", id: r.id, warning: `${what}${r.warning ?? ""}`.trim() || undefined };
+  } catch (err) {
+    return opError(err);
+  }
+}
+
+/** "Recortar huellas" en todos los equipos de huella que lo necesiten. Solo administradores. */
+export async function trimAllFingerprintsAction(_prev: MultiOpActionState, _formData: FormData): Promise<MultiOpActionState> {
+  const g = await allow({ admin: true });
+  if (!g.ok) return { status: "error", message: g.error };
+  try {
+    const devices = await prisma.devices.findMany({ where: { site_id: { not: null } }, select: { dev_id: true } });
+    const ids: number[] = [];
+    let users = 0;
+    let extra = 0;
+    for (const d of devices) {
+      try {
+        const r = await startTrimFingerprints(d.dev_id, g.access.user.id);
+        ids.push(r.id);
+        users += r.users;
+        extra += r.extra;
+      } catch {
+        // Facial o sin nadie con más de 2 huellas: no hay nada que hacer en ese equipo.
+      }
+    }
+    if (ids.length === 0) return { status: "error", message: "Ningún equipo tiene usuarios con más de 2 huellas según su última lectura." };
+    await afterStart();
+    return { status: "ok", ids, warning: `${ids.length} equipo(s), ${users} usuario(s): se liberan unas ${extra} huellas.` };
+  } catch (err) {
+    return { status: "error", message: userErrorMessage(err) };
   }
 }
 

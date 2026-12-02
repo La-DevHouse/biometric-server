@@ -29,8 +29,10 @@
 // borrar, la copia sigue en el plan y la operación se reanuda desde el panel.
 import { prisma, runAsync } from "@/lib/db";
 import { decodeUserIdList, resolveBinaryRef } from "@/lib/protocol";
-import { MAX_FINGERPRINTS, MIN_TEMPLATE_BYTES, patchTemplateUserId } from "@/lib/fingerprints";
-import { finishOperation, queueCommandForOperation, setStage, type OperationRow } from "./queue";
+import { MAX_FINGERPRINTS, MIN_TEMPLATE_BYTES, patchTemplateUserId, employeeByDeviceUserId, ensureEnrollmentLink } from "@/lib/fingerprints";
+import { PER_PERSON, slotsToKeep } from "@/lib/fingerprintQuota";
+import { writeAudit } from "@/lib/audit";
+import { createOperation, finishOperation, queueCommandForOperation, setStage, type OperationRow } from "./queue";
 import { countsFromStatus, type AdvanceStep } from "./clearLogs";
 import { truncateUserName } from "./kinds";
 import { assignDeviceUserMarks } from "./deviceUserAlias";
@@ -49,8 +51,28 @@ export type ChangeUserIdPhase =
   | "push_verify"
   | "privilege";
 
+/**
+ * "Recortar huellas" (mode "trim"): la misma cadena con el MISMO ID, para dejarle al
+ * usuario solo PER_PERSON huellas (prefiere las enroladas en el equipo). Recorre los
+ * usuarios del equipo de a uno: cada operación, al terminar, arranca la del siguiente
+ * (`trim.queue`), así ninguna espera en cola lo suficiente para vencer.
+ */
+export interface TrimChain {
+  queue: string[];
+  total: number;
+  index: number;
+  /** Huellas liberadas y usuarios recortados / saltados hasta ahora. */
+  freed: number;
+  trimmed: number;
+  skipped: number;
+}
+
 export interface ChangeUserIdPlan {
   phase: ChangeUserIdPhase;
+  mode?: "change" | "trim";
+  trim?: TrimChain;
+  /** Trim: huellas que tenía el usuario al leerlo. */
+  readCount?: number;
   oldUserId: string;
   newUserId: string;
   employeeId: number;
@@ -66,8 +88,8 @@ export interface ChangeUserIdPlan {
   resumed?: boolean;
   name?: string;
   privilege?: string;
-  /** La copia: cada huella (slot 0–9) en base64, tal como la entregó el equipo. */
-  backup?: Array<{ slot: number; b64: string }>;
+  /** La copia: cada huella (slot 0–9) en base64, tal como la entregó el equipo. Trim: solo las que se conservan. */
+  backup?: Array<{ slot: number; b64: string; fingerprintId?: number | null; physical?: boolean }>;
   usersBefore?: number;
   fpBefore?: number;
   /** Totales justo después de borrar (o al reanudar): base para crear y copiar. */
@@ -99,6 +121,27 @@ export function newChangeUserIdPlan(input: {
   return { ...input, phase: "baseline", target: input.newUserId, pending: [], reads: 0, statusTries: 0, pushRound: 0, notes: [] };
 }
 
+/** Plan de un paso de "Recortar huellas": el usuario `userId`, mismo ID, y el resto en la cola. */
+export function newTrimPlan(userId: string, trim: TrimChain, actorId: number | null): ChangeUserIdPlan {
+  return {
+    phase: "baseline",
+    mode: "trim",
+    trim,
+    oldUserId: userId,
+    newUserId: userId,
+    employeeId: 0,
+    marksFrom: null,
+    actorId,
+    expectedFps: 0,
+    target: userId,
+    pending: [],
+    reads: 0,
+    statusTries: 0,
+    pushRound: 0,
+    notes: [],
+  };
+}
+
 /** Plan para reanudar una operación que se cortó después de borrar el ID viejo. */
 export function resumePlan(prev: ChangeUserIdPlan): ChangeUserIdPlan {
   return { ...prev, phase: "resume_status", resumed: true, statusTries: 0, pushRound: 0, pending: [], notes: [...prev.notes, "Reanudada."] };
@@ -116,7 +159,13 @@ export async function advanceChangeUserId(op: OperationRow, input: AdvanceStep):
     await queueCommandForOperation(op.id, op.dev_id, cmd, params, binary);
   };
   const status = (p: ChangeUserIdPlan) => go(p, "GET_DEVICE_STATUS", {}, "verifying");
-  const untouched = (why: string) => finishOperation(op.id, "error", `${why} No se cambió nada en el equipo.`);
+  const trimming = plan.mode === "trim";
+  // En el recorte, un usuario que no se toca no frena la cadena: se anota y sigue el próximo.
+  const untouched = async (why: string) => {
+    if (!trimming) return finishOperation(op.id, "error", `${why} No se cambió nada en el equipo.`);
+    await finishOperation(op.id, "done", `ID ${plan.oldUserId}: sin cambios. ${why}`);
+    await nextTrim(op, plan, { skipped: 1 });
+  };
   const stuck = (why: string) =>
     finishOperation(
       op.id,
@@ -151,7 +200,11 @@ export async function advanceChangeUserId(op: OperationRow, input: AdvanceStep):
           `El usuario ${plan.oldUserId} tiene rostro, contraseña o tarjeta además de huellas: todavía no se sabe copiarlos a otro ID.`
         );
       }
-      const backup: Array<{ slot: number; b64: string }> = [];
+      const privilege = String(info.user_privilege ?? "USER");
+      if (trimming && privilege !== "USER") {
+        return untouched(`Es administrador del equipo (${privilege}): no se toca, para no dejar el equipo sin quien lo maneje.`);
+      }
+      const backup: NonNullable<ChangeUserIdPlan["backup"]> = [];
       for (const e of entries) {
         const t = resolveBinaryRef(e.enroll_data, input.binaries);
         if (!t || t.length < MIN_TEMPLATE_BYTES) {
@@ -162,13 +215,28 @@ export async function advanceChangeUserId(op: OperationRow, input: AdvanceStep):
       if (backup.length < plan.expectedFps) {
         return untouched(`La lectura trajo ${backup.length} huella(s) y el servidor conocía ${plan.expectedFps}: se detiene para no perder ninguna.`);
       }
+      const name = truncateUserName(String(info.user_name ?? "")) || plan.newUserId;
+      if (trimming) {
+        if (backup.length <= PER_PERSON) return untouched(`Tiene ${backup.length} huella(s): no hay nada que recortar.`);
+        // Se conservan las enroladas en este equipo, y después las de slot más bajo.
+        const registry = await prisma.device_fingerprint_slot.findMany({
+          where: { dev_id: op.dev_id, device_user_id: plan.oldUserId },
+          select: { backup_number: true, origin: true, fingerprint_id: true },
+        });
+        const bySlot = new Map(registry.map((r) => [r.backup_number, r]));
+        const keep = new Set(slotsToKeep(backup.map((b) => ({ slot: b.slot, physical: bySlot.get(b.slot)?.origin === "physical" }))));
+        const kept = backup
+          .filter((b) => keep.has(b.slot))
+          .map((b) => ({ ...b, fingerprintId: bySlot.get(b.slot)?.fingerprint_id ?? null, physical: bySlot.get(b.slot)?.origin === "physical" }));
+        return go({ ...plan, phase: "delete", backup: kept, readCount: backup.length, name, privilege }, "DELETE_USER", { user_id: plan.oldUserId });
+      }
       return go(
         {
           ...plan,
           phase: "check",
           backup,
-          name: truncateUserName(String(info.user_name ?? "")) || plan.newUserId,
-          privilege: String(info.user_privilege ?? "USER"),
+          name,
+          privilege,
         },
         "GET_USER_ID_LIST",
         {},
@@ -202,7 +270,8 @@ export async function advanceChangeUserId(op: OperationRow, input: AdvanceStep):
       const notes = [...plan.notes];
       if (c.users !== plan.usersBefore! - 1) notes.push(`El equipo pasó de ${plan.usersBefore} a ${c.users} usuarios (¿alguien más cambió usuarios al mismo tiempo?).`);
       const dropped = plan.fpBefore! - c.fingerprints;
-      if (dropped !== plan.backup!.length) notes.push(`Al borrar se fueron ${dropped} huella(s) y la copia tiene ${plan.backup!.length}.`);
+      const expectedDrop = plan.readCount ?? plan.backup!.length;
+      if (dropped !== expectedDrop) notes.push(`Al borrar se fueron ${dropped} huella(s) y el usuario tenía ${expectedDrop}.`);
       await clearOldUserCache(op.dev_id, plan.oldUserId);
       return go(
         { ...plan, phase: "create", deleted: true, usersBase: c.users, fpBase: c.fingerprints, statusTries: 0, notes },
@@ -295,6 +364,19 @@ export async function advanceChangeUserId(op: OperationRow, input: AdvanceStep):
   async function finalize(p: ChangeUserIdPlan, warning: string | null): Promise<void> {
     const notes = warning ? [...p.notes, warning] : p.notes;
     await setStage(op.id, op.stage, { plan: { ...p, notes } });
+    if (p.mode === "trim") {
+      // Mismo ID: la caché y el registro de procedencia quedan con las huellas conservadas.
+      // Si no se pudo confirmar, la próxima sincronización relee al usuario.
+      if (!warning) await cacheTrimmedUser(op.dev_id, p);
+      const kept = p.backup?.length ?? 0;
+      await finishOperation(
+        op.id,
+        warning ? "mismatch" : "done",
+        `ID ${p.oldUserId}: de ${p.readCount} a ${kept} huella(s). ${notes.join(" ")}`.trim()
+      );
+      await nextTrim(op, p, { freed: (p.readCount ?? kept) - kept, trimmed: 1 });
+      return;
+    }
     // Que la sincronización lea al usuario creado y registre sus huellas como de la persona.
     void import("@/lib/sync/reconcile")
       .then(({ startReconcileDevice }) => startReconcileDevice(op.dev_id, { trigger: "event", audit: true, why: "después de cambiar un ID" }))
@@ -326,6 +408,73 @@ export async function advanceChangeUserId(op: OperationRow, input: AdvanceStep):
       `ID ${p.oldUserId} → ${p.newUserId}, con ${fps}.${marksNote} ${notes.join(" ")}`.trim()
     );
   }
+}
+
+/** Huellas que el servidor conoce de este usuario en el equipo (caché de GET_USER_INFO). */
+export async function cachedFingerprintCount(devId: string, userId: string): Promise<number> {
+  return prisma.enroll_data.count({ where: { dev_id: devId, user_id: userId, backup_number: { gte: 0, lt: MAX_FINGERPRINTS } } });
+}
+
+/** Arranca el paso del recorte para el próximo usuario de la cola; al vaciarse, cierra y sincroniza. */
+async function nextTrim(op: OperationRow, plan: ChangeUserIdPlan, delta: Partial<Pick<TrimChain, "freed" | "trimmed" | "skipped">>): Promise<void> {
+  const t = plan.trim;
+  if (!t) return;
+  const sum: TrimChain = {
+    ...t,
+    freed: t.freed + (delta.freed ?? 0),
+    trimmed: t.trimmed + (delta.trimmed ?? 0),
+    skipped: t.skipped + (delta.skipped ?? 0),
+  };
+  const [next, ...rest] = t.queue;
+  if (next === undefined) {
+    const summary = ` Recorte terminado: ${sum.trimmed} usuario(s) recortado(s), ${sum.skipped} sin cambios, ${sum.freed} huella(s) liberada(s).`;
+    await runAsync(`UPDATE operations SET result_note = COALESCE(result_note, '') || ? WHERE id = ?`, [summary, op.id]);
+    await writeAudit({ actorId: plan.actorId, action: "device.trim_fingerprints", entityType: "devices", entityId: op.dev_id, after: sum });
+    void import("@/lib/sync/reconcile")
+      .then(({ startReconcileDevice }) => startReconcileDevice(op.dev_id, { trigger: "event", audit: true, why: "después de recortar huellas" }))
+      .catch((e) => console.error("[recortar huellas] no se pudo sincronizar", op.dev_id, e));
+    return;
+  }
+  const chain: TrimChain = { ...sum, queue: rest, index: t.index + 1 };
+  const child = { ...newTrimPlan(next, chain, plan.actorId), expectedFps: await cachedFingerprintCount(op.dev_id, next) };
+  const id = await createOperation({
+    kind: "CHANGE_USER_ID",
+    label: `Recortar huellas ${chain.index}/${chain.total} · ID ${next}`,
+    devId: op.dev_id,
+    userId: next,
+    stepTotal: CHANGE_USER_ID_STEPS,
+    plan: child,
+    priority: op.priority,
+  });
+  await queueCommandForOperation(id, op.dev_id, "GET_DEVICE_STATUS", {});
+}
+
+/** Recorte confirmado: caché, registro de procedencia y vínculo con el empleado, con las huellas conservadas. */
+async function cacheTrimmedUser(devId: string, p: ChangeUserIdPlan): Promise<void> {
+  const userId = p.oldUserId;
+  await runAsync(
+    `INSERT INTO users (dev_id, user_id, user_name, user_privilege) VALUES (?, ?, ?, ?)
+     ON CONFLICT (dev_id, user_id) DO UPDATE SET user_name = excluded.user_name, user_privilege = excluded.user_privilege`,
+    [devId, userId, p.name ?? null, p.privilege ?? "USER"]
+  );
+  for (const b of p.backup ?? []) {
+    await runAsync(`INSERT INTO enroll_data (dev_id, user_id, backup_number, data) VALUES (?, ?, ?, ?)`, [devId, userId, b.slot, Buffer.from(b.b64, "base64")]);
+    if (b.fingerprintId != null) {
+      await prisma.device_fingerprint_slot.create({
+        data: {
+          dev_id: devId,
+          device_user_id: userId,
+          backup_number: b.slot,
+          fingerprint_id: b.fingerprintId,
+          origin: b.physical ? "physical" : "propagated",
+          state: "present",
+          last_seen_at: new Date(),
+        },
+      });
+    }
+  }
+  const employee = await employeeByDeviceUserId(userId);
+  if (employee) await ensureEnrollmentLink(employee.id, devId, userId);
 }
 
 /**

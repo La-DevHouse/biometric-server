@@ -25,9 +25,11 @@
 // firmware responde OK sin escribir (docs/05, T9b). Solo cuentan los conteos o
 // la relectura.
 import { prisma, runAsync } from "@/lib/db";
+import { deviceCapacity } from "@/lib/fingerprintQuota";
 import {
   MIN_TEMPLATE_BYTES,
-  desiredFingerprintIdsMany,
+  copyPlanForDevice,
+  recordCopyFailures,
   ensureEnrollmentLink,
   freeSlot,
   patchTemplateUserId,
@@ -54,12 +56,16 @@ export interface BatchMemberInput {
   employeeId: number;
   cedula: string;
   name: string;
+  /** Huellas a copiar (las decidió la corrida con la regla de lib/fingerprintQuota). */
+  fingerprintIds?: number[];
 }
 
 interface BatchMember {
   employeeId: number;
   userId: string;
   userName: string;
+  /** Sin valor = lote anterior a la regla de 2 por persona: se calcula al copiar. */
+  fingerprintIds?: number[];
   /** Ya estaba en el equipo (caché) → no se crea; solo se vincula y se completan huellas. */
   exists?: boolean;
   /** Creado o ya estaba, y confirmado. Solo a estos se les copian huellas. */
@@ -112,7 +118,12 @@ export async function startAddEmployeesBatch(
 ): Promise<number> {
   const plan: AddBatchPlan = {
     phase: "baseline",
-    members: members.map((m) => ({ employeeId: m.employeeId, userId: m.cedula, userName: truncateUserName(m.name) })),
+    members: members.map((m) => ({
+      employeeId: m.employeeId,
+      userId: m.cedula,
+      userName: truncateUserName(m.name),
+      fingerprintIds: m.fingerprintIds,
+    })),
     pendingUsers: [],
     pendingFps: [],
     created: [],
@@ -269,6 +280,8 @@ export async function advanceAddEmployeesBatch(op: OperationRow, input: AdvanceI
       const ok = input.ok ? sent.filter((w) => reported.has(w.slot)) : [];
       const bad = sent.filter((w) => !ok.includes(w));
       await recordFingerprints(op.dev_id, ok);
+      // El equipo no las tiene: no se reintentan por 24 h (si no, cada corrida las reescribía).
+      if (input.ok) await recordCopyFailures(op.dev_id, bad.map((w) => ({ userId: w.userId, fingerprintId: w.fingerprintId, reason: `no aparece en el slot ${w.slot}` })));
       if (input.ok && input.resultJson?.user_name) await upsertUserFromInfo(op.dev_id, input.resultJson as UserInfoResult, input.binaries);
       await nextReread(op, {
         ...plan,
@@ -329,7 +342,18 @@ async function startFingerprints(op: OperationRow, plan: AddBatchPlan): Promise<
     return;
   }
   const ready = plan.members.filter((m) => m.confirmed);
-  const desired = await desiredFingerprintIdsMany(ready.map((m) => m.employeeId));
+  // Equipo lleno: no se escribe nada (respondería OK sin guardar, docs/05).
+  if (plan.fpBefore >= deviceCapacity()) {
+    await finish(op, plan, `El equipo está lleno (${plan.fpBefore} huellas): no se copió ninguna.`);
+    return;
+  }
+  // Qué copiar: lo que decidió la corrida (hasta 2 por persona, lib/fingerprintQuota).
+  // Un lote anterior a esa regla no lo trae: se calcula ahora con el total recién leído.
+  const legacy = ready.filter((m) => m.fingerprintIds === undefined);
+  const computed = legacy.length
+    ? (await copyPlanForDevice(op.dev_id, legacy.map((m) => ({ employeeId: m.employeeId, cedula: m.userId })), plan.fpBefore)).copies
+    : new Map<number, number[]>();
+  const wanted = (m: BatchMember) => m.fingerprintIds ?? computed.get(m.employeeId) ?? [];
   const slots = await prisma.device_fingerprint_slot.findMany({
     where: { dev_id: op.dev_id, device_user_id: { in: ready.map((m) => m.userId) } },
     select: { device_user_id: true, backup_number: true, fingerprint_id: true },
@@ -340,7 +364,7 @@ async function startFingerprints(op: OperationRow, plan: AddBatchPlan): Promise<
     const mine = slots.filter((s) => s.device_user_id === m.userId);
     const present = new Set(mine.map((s) => s.fingerprint_id));
     const used = mine.map((s) => s.backup_number);
-    for (const fingerprintId of desired.get(m.employeeId)?.ids ?? []) {
+    for (const fingerprintId of wanted(m)) {
       if (present.has(fingerprintId)) continue;
       const slot = freeSlot(used);
       if (slot === null) {

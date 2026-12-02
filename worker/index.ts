@@ -28,6 +28,7 @@ import PgBoss from "pg-boss";
 import { reconcileAll } from "@/lib/sync/reconcile";
 import { attendancePullAll, attendanceComputeAll } from "@/lib/sync/attendance";
 import { sweepStaleOperations } from "@/lib/operations/advance";
+import { pruneRawTraffic, rawTrafficRetentionDays } from "@/lib/retention";
 import { closeDb, prisma } from "@/lib/db";
 import { startHealthServer, setWorkerState, reportWorkerError } from "./health";
 
@@ -36,6 +37,7 @@ const ATTENDANCE = "sync-attendance";
 const COMPUTE = "attendance-compute";
 const AUDIT = "sync-audit";
 const SWEEP = "sweep-operations";
+const RETENTION = "retention";
 
 function fingerprintsCron(): string {
   const n = Number(process.env.SYNC_FINGERPRINTS_INTERVAL_MIN ?? 30);
@@ -99,7 +101,9 @@ async function main() {
   });
   await boss.start();
 
-  for (const q of [FINGERPRINTS, ATTENDANCE, AUDIT, SWEEP, COMPUTE]) await boss.createQueue(q);
+  for (const q of [FINGERPRINTS, ATTENDANCE, AUDIT, SWEEP, COMPUTE, RETENTION]) await boss.createQueue(q);
+  // Retención del registro de tráfico (lib/retention): sin límite llenó el disco (2026-12-02).
+  await boss.schedule(RETENTION, process.env.RETENTION_CRON ?? "15 5 * * *", {}, { tz });
   await boss.schedule(FINGERPRINTS, fingerprintsCron(), {}, { tz });
   await boss.schedule(ATTENDANCE, process.env.SYNC_ATTENDANCE_CRON ?? "0 2 * * *", {}, { tz });
   await boss.schedule(AUDIT, process.env.SYNC_AUDIT_CRON ?? "0 3 * * *", {}, { tz });
@@ -126,6 +130,10 @@ async function main() {
   await boss.work(ATTENDANCE, async () => {
     const n = await attendancePullAll("cron");
     console.log(`[worker] asistencia: ${n} pull(s) encolado(s)`);
+  });
+  await boss.work(RETENTION, async () => {
+    const n = await pruneRawTraffic();
+    console.log(`[worker] retención: ${n} fila(s) de tráfico de más de ${rawTrafficRetentionDays()} día(s) borradas`);
   });
   await boss.work(COMPUTE, async () => {
     const r = await attendanceComputeAll();

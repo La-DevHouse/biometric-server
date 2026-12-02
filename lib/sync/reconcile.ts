@@ -27,7 +27,7 @@ import { OPERATION_LABELS } from "@/lib/operations/kinds";
 import { upsertUserFromInfo, type UserInfoResult } from "@/lib/operations/persist";
 import { startAddEmployeeToDevice, startDeleteUser } from "@/lib/operations";
 import { batchSize, employeesWithActiveAdd, startAddEmployeesBatch } from "@/lib/operations/batch";
-import { ingestUserInfo, ingestCachedFingerprints, employeeIdsByCedula, cedulaDigits, desiredFingerprintIdsMany } from "@/lib/fingerprints";
+import { ingestUserInfo, ingestCachedFingerprints, employeeIdsByCedula, cedulaDigits, copyPlanForDevice } from "@/lib/fingerprints";
 import { activeEmploymentWhere, scopeCompanyIds, applicableDevices } from "@/lib/scope";
 import { planReconcile, selectUsersToRead, auditVerdict, type ReconcilePlan, type ScopedEmployee } from "./plan";
 
@@ -385,39 +385,32 @@ async function nextInfo(op: OperationRow, plan: ReconcilePlanState): Promise<voi
 }
 
 /**
- * Empleados en el alcance de este equipo + qué copias les faltan acá. En lote: una
- * consulta para las huellas deseadas de todos y otra para los slots del equipo
- * (antes eran dos por persona — 1 000 consultas por corrida con 500 empleados).
+ * Empleados en el alcance de este equipo + qué copias recibe cada uno acá: hasta 2
+ * huellas por persona contando las que ya tiene, según la capacidad del equipo
+ * (lib/fingerprintQuota). `fpCount` = total de huellas recién leído del equipo.
  */
-async function scopedEmployees(devId: string, companyId: number): Promise<ScopedEmployee[]> {
+async function scopedEmployees(devId: string, companyId: number, fpCount?: number | null): Promise<ScopedEmployee[]> {
   const companyIds = await scopeCompanyIds(companyId);
   const employees = await prisma.employee.findMany({
     where: { employments: { some: { company_id: { in: companyIds }, company: { status: "active" }, ...activeEmploymentWhere() } } },
     select: { id: true, national_id: true, first_name: true, last_name: true },
   });
   const withCedula = employees.map((e) => ({ ...e, cedula: cedulaDigits(e.national_id) })).filter((e) => e.cedula);
-  const [desired, slots] = await Promise.all([
-    desiredFingerprintIdsMany(withCedula.map((e) => e.id)),
-    prisma.device_fingerprint_slot.findMany({
-      where: { dev_id: devId, device_user_id: { in: withCedula.map((e) => e.cedula) }, fingerprint_id: { not: null } },
-      select: { device_user_id: true, fingerprint_id: true },
-    }),
-  ]);
-  const onDevice = new Map<string, Set<number>>();
-  for (const s of slots) {
-    const set = onDevice.get(s.device_user_id) ?? new Set<number>();
-    set.add(s.fingerprint_id!);
-    onDevice.set(s.device_user_id, set);
-  }
+  const quota = await copyPlanForDevice(
+    devId,
+    withCedula.map((e) => ({ employeeId: e.id, cedula: e.cedula })),
+    fpCount
+  );
+  const full = new Set(quota.leftWithout);
   return withCedula.map((e) => {
-    const want = desired.get(e.id);
-    const have = onDevice.get(e.cedula);
+    const copies = quota.copies.get(e.id) ?? [];
     return {
       employeeId: e.id,
       cedula: e.cedula,
       name: `${e.first_name} ${e.last_name}`.trim(),
-      missingFingerprints: (want?.ids ?? []).filter((id) => !have?.has(id)).length,
-      overflow: Math.max(0, (want?.total ?? 0) - 10),
+      missingFingerprints: copies.length,
+      copies,
+      noRoom: full.has(e.id),
     };
   });
 }
@@ -449,7 +442,7 @@ export async function deviceSyncState(devId: string): Promise<DeviceSyncState> {
   const employeeByUser = new Map([...deviceUsers.keys()].filter((u) => byCedula.has(u)).map((u) => [u, byCedula.get(u)!]));
   if (companyId === null) return { frozen: true, plan: null, inScope: [], deviceUsers, employeeByUser };
 
-  const inScope = await scopedEmployees(devId, companyId);
+  const inScope = await scopedEmployees(devId, companyId, null);
   const cfg = syncConfig();
   const plan = planReconcile({
     inScope,
@@ -509,7 +502,7 @@ async function decideAndApply(op: OperationRow, plan: ReconcilePlanState, readDe
   const healed = await ingestCachedFingerprints(devId);
 
   const [inScope, cachedUsers, linked, byCedula] = await Promise.all([
-    scopedEmployees(devId, companyId),
+    scopedEmployees(devId, companyId, plan.fpCount ?? null),
     prisma.users.findMany({ where: { dev_id: devId }, select: { user_id: true, user_privilege: true } }),
     prisma.employee_device_enrollment.findMany({ where: { dev_id: devId, status: "active" }, select: { device_user_id: true } }),
     employeeIdsByCedula(),
@@ -539,7 +532,8 @@ async function decideAndApply(op: OperationRow, plan: ReconcilePlanState, readDe
   }
   const propagated = others.size ? (await triggerReconcile(others, "event")).length : 0;
 
-  const overflow = inScope.filter((e) => (e.overflow ?? 0) > 0).map((e) => ({ employee_id: e.employeeId, extra: e.overflow! }));
+  // Equipo lleno: personas que no tienen ninguna huella acá y no caben (lib/fingerprintQuota).
+  const noRoom = inScope.filter((e) => e.noRoom).map((e) => e.cedula);
 
   const stats = {
     fp_count: plan.fpCount,
@@ -556,7 +550,7 @@ async function decideAndApply(op: OperationRow, plan: ReconcilePlanState, readDe
     held: decision.held.length,
     protected: decision.protectedUsers,
     unknown: decision.unknownUsers,
-    overflow,
+    no_room: noRoom,
     propagated_to: propagated,
     healed_from_cache: healed.length,
     errors: notes,
@@ -571,7 +565,7 @@ async function decideAndApply(op: OperationRow, plan: ReconcilePlanState, readDe
     decision.remove.length && `${decision.remove.length} baja(s)`,
     decision.held.length && `⚠ ${decision.held.length} baja(s) frenadas: requieren aprobación`,
     decision.unknownUsers.length && `${decision.unknownUsers.length} ID(s) sin empleado`,
-    overflow.length && `${overflow.length} persona(s) con más de 10 huellas`,
+    noRoom.length && `⚠ equipo lleno: ${noRoom.length} persona(s) sin huella acá`,
     notes.length && `${notes.length} aviso(s)`,
   ].filter(Boolean);
   await finishOperation(op.id, "done", `${parts.join(" · ")}.`);
@@ -605,7 +599,7 @@ async function apply(devId: string, d: ReconcilePlan, unreadable: Set<string>): 
     try {
       await startAddEmployeesBatch(
         devId,
-        chunk.map((e) => ({ employeeId: e.employeeId, cedula: e.cedula, name: e.name })),
+        chunk.map((e) => ({ employeeId: e.employeeId, cedula: e.cedula, name: e.name, fingerprintIds: e.copies ?? [] })),
         { index: i + 1, total: parts }
       );
     } catch (err) {

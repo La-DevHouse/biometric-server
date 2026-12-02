@@ -12,10 +12,12 @@ export interface ScopedEmployee {
   employeeId: number;
   cedula: string; // = device_user_id
   name: string;
-  /** Copias canónicas deseadas (las 10 primeras) que todavía no están en ningún slot del equipo. */
+  /** Huellas que se le copian a este equipo en esta corrida (hasta 2 contando las que ya tiene, lib/fingerprintQuota). */
   missingFingerprints: number;
-  /** Huellas activas más allá del límite de 10 (alerta de R10). */
-  overflow?: number;
+  /** Cuáles (employee_fingerprint.id). */
+  copies?: number[];
+  /** No tiene ninguna huella en el equipo y no cabe: el equipo está lleno. */
+  noRoom?: boolean;
 }
 
 export interface ReconcileInput {

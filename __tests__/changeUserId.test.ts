@@ -228,6 +228,69 @@ test("si el equipo se desconecta después de borrar, se reanuda desde la copia",
   assert.equal(await prisma.attendance_logs.count({ where: { dev_id: s.devId, user_id: s.oldId, employee_id: s.employeeId } }), 2);
 });
 
+test("recortar huellas: deja 2 por usuario (prefiere las enroladas ahí), salta administradores y sigue en cadena", async () => {
+  const s = await setup();
+  // El usuario viejo del setup tiene 2 huellas: no entra. Dos más con 4 y 3, y un admin con 5.
+  const add = async (userId: string, privilege: string, slots: number[], physical: number[] = []) => {
+    await db.runAsync(`INSERT INTO users (dev_id, user_id, user_name, user_privilege) VALUES (?, ?, 'U', ?)`, [s.devId, userId, privilege]);
+    for (const slot of slots) {
+      await db.runAsync(`INSERT INTO enroll_data (dev_id, user_id, backup_number, data) VALUES (?, ?, ?, ?)`, [s.devId, userId, slot, template(slot)]);
+      const fp = await prisma.employee_fingerprint.create({ data: { employee_id: s.employeeId, template: template(slot) } });
+      await prisma.device_fingerprint_slot.create({
+        data: { dev_id: s.devId, device_user_id: userId, backup_number: slot, fingerprint_id: fp.id, origin: physical.includes(slot) ? "physical" : "propagated" },
+      });
+    }
+  };
+  const A = `61${SEED}`, B = `62${SEED}`, ADMIN = `63${SEED}`;
+  await add(A, "USER", [0, 1, 2, 3], [3]);
+  await add(B, "USER", [0, 1, 2]);
+  await add(ADMIN, "MANAGER", [0, 1, 2, 3, 4]);
+  const info = (id: string, slots: number[], privilege = "USER") => ({
+    json: { user_id: id, user_name: "U", user_privilege: privilege, enroll_data_array: slots.map((b, i) => ({ backup_number: b, enroll_data: `BIN_${i + 1}` })) },
+    bins: slots.map((b) => template(b)),
+  });
+
+  const r = await ops.startTrimFingerprints(s.devId, null);
+  assert.equal(r.users, 2, "el admin no entra");
+  assert.equal(r.extra, 3);
+  // A: 4 → 2 (conserva el 3, físico, y el 0).
+  await step(s.devId, r.id, status(10, 20));
+  await step(s.devId, r.id, info(A, [0, 1, 2, 3]));
+  assert.equal((await lastCommand(r.id)).cmd_code, "DELETE_USER");
+  await step(s.devId, r.id);
+  await step(s.devId, r.id, status(9, 16));
+  const create = await lastCommand(r.id);
+  assert.deepEqual(JSON.parse(create.cmd_param ?? "{}"), { user_id: A, user_name: "U", user_privilege: "USER" }, "mismo ID");
+  await step(s.devId, r.id);
+  await step(s.devId, r.id, status(10, 16));
+  const pushed = (await ops.getOperationCommands(r.id)).filter((c) => c.cmd_code === "SET_ENROLL_DATA").map((c) => JSON.parse(c.cmd_param ?? "{}").backup_number);
+  assert.deepEqual(pushed, [0]);
+  await step(s.devId, r.id);
+  assert.deepEqual(
+    (await ops.getOperationCommands(r.id)).filter((c) => c.cmd_code === "SET_ENROLL_DATA").map((c) => JSON.parse(c.cmd_param ?? "{}").backup_number),
+    [0, 3]
+  );
+  await step(s.devId, r.id);
+  await step(s.devId, r.id, status(10, 18));
+  const opA = await ops.getOperation(r.id);
+  assert.equal(opA?.stage, "done", opA?.error_note ?? "");
+  assert.match(opA?.result_note ?? "", new RegExp(`ID ${A}: de 4 a 2 huella`));
+  const slotsA = await prisma.device_fingerprint_slot.findMany({ where: { dev_id: s.devId, device_user_id: A }, orderBy: { backup_number: "asc" } });
+  assert.deepEqual(slotsA.map((x) => [x.backup_number, x.origin]), [[0, "propagated"], [3, "physical"]]);
+  assert.equal(await prisma.enroll_data.count({ where: { dev_id: s.devId, user_id: A } }), 2);
+
+  // B arranca solo, después de A. En el equipo resulta ser administrador: se salta y la cadena termina.
+  const next = await prisma.operations.findFirst({ where: { dev_id: s.devId, user_id: B }, orderBy: { id: "desc" } });
+  assert.ok(next, "la cadena siguió con B");
+  assert.match(next!.label, /Recortar huellas 2\/2/);
+  await step(s.devId, next!.id, status(10, 18));
+  await step(s.devId, next!.id, info(B, [0, 1, 2], "MANAGER"));
+  const opB = await ops.getOperation(next!.id);
+  assert.equal(opB?.stage, "done");
+  assert.match(opB?.result_note ?? "", /sin cambios.*administrador.*Recorte terminado: 1 usuario\(s\) recortado\(s\), 1 sin cambios, 2 huella\(s\) liberada\(s\)/);
+  assert.equal((await ops.getOperationCommands(next!.id)).some((c) => c.cmd_code === "DELETE_USER"), false);
+});
+
 test("validaciones antes de empezar: facial, persona fuera del alcance, ID que es la cédula de alguien", async () => {
   const facial = await setup({ firmware: "WS545CW_FP3FC5_BSCS_V2.0.33" });
   await assert.rejects(ops.startChangeUserId(facial.devId, { oldUserId: facial.oldId, employeeId: facial.employeeId, marksFrom: null, actorId: null }), /equipo facial/);

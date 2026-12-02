@@ -12,7 +12,8 @@ import { CompanyTabs } from "@/components/admin/CompanyTabs";
 import { ResyncEnrollmentsButton } from "@/components/admin/ResyncEnrollmentsButton";
 import { ImportEmployeesButton } from "@/components/admin/ImportEmployeesButton";
 import { activeEmploymentWhere, devicesInCompanyScope } from "@/lib/scope";
-import { cedulaDigits, MAX_FINGERPRINTS } from "@/lib/fingerprints";
+import { cedulaDigits } from "@/lib/fingerprints";
+import { PER_PERSON } from "@/lib/fingerprintQuota";
 import { withReturn } from "@/lib/returnTo";
 import { AssignScheduleDialog, type SchedulePerson } from "@/components/admin/AssignScheduleDialog";
 import { DEFAULT_TZ, dateKeyInTz } from "@/lib/time";
@@ -88,22 +89,19 @@ export default async function EmpresaEmpleadosPage({
     }),
   ]);
 
-  const desiredByEmployee = new Map<number, number[]>();
-  for (const f of fps) {
-    const list = desiredByEmployee.get(f.employee_id) ?? [];
-    if (list.length < MAX_FINGERPRINTS) list.push(f.id);
-    desiredByEmployee.set(f.employee_id, list);
-  }
-  const slotSet = new Set(slots.map((s) => `${s.dev_id}|${s.device_user_id}|${s.fingerprint_id}`));
+  // Meta por equipo: hasta 2 huellas por persona (lib/fingerprintQuota), no todas las que tiene.
+  const slotsPerUser = new Map<string, number>();
+  for (const s of slots) slotsPerUser.set(`${s.dev_id}|${s.device_user_id}`, (slotsPerUser.get(`${s.dev_id}|${s.device_user_id}`) ?? 0) + 1);
 
   const seen = new Set<number>();
   const rows: Row[] = [];
   for (const c of contracts) {
     if (seen.has(c.employee_id)) continue;
     seen.add(c.employee_id);
-    const desired = desiredByEmployee.get(c.employee_id) ?? [];
+    const goal = Math.min(PER_PERSON, fps.filter((f) => f.employee_id === c.employee_id).length);
     const myLinks = links.filter((l) => l.employee_id === c.employee_id);
-    const complete = myLinks.filter((l) => desired.every((f) => slotSet.has(`${l.dev_id}|${l.device_user_id}|${f}`))).length;
+    const complete = myLinks.filter((l) => (slotsPerUser.get(`${l.dev_id}|${l.device_user_id}`) ?? 0) >= goal).length;
+    const desired = { length: goal };
     rows.push({
       employeeId: c.employee_id,
       name: `${c.employee.last_name}, ${c.employee.first_name}`,

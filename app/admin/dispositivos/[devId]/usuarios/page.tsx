@@ -12,7 +12,8 @@ import { RenameUserDialog } from "@/components/admin/RenameUserDialog";
 import { ChangePrivilegeDialog } from "@/components/admin/ChangePrivilegeDialog";
 import { DeleteUserDialog } from "@/components/admin/DeleteUserDialog";
 import { ViewBiometricsDialog } from "@/components/admin/ViewBiometricsDialog";
-import { resumeChangeUserIdAction, syncUsersAction } from "@/app/admin/actions";
+import { resumeChangeUserIdAction, syncUsersAction, trimFingerprintsAction } from "@/app/admin/actions";
+import { deviceCapacity, PER_PERSON, reserveLine } from "@/lib/fingerprintQuota";
 import { ChangeUserIdDialog, type ChangeUserIdCandidate } from "@/components/admin/ChangeUserIdDialog";
 import { unassignedMarks } from "@/lib/operations/deviceUserAlias";
 import { needsResume } from "@/lib/operations/changeUserId";
@@ -71,7 +72,7 @@ export default async function DeviceUsersPage({ params }: { params: Promise<{ de
   // tiene acá, y si están todas las que la persona debería tener (sus copias
   // canónicas, hasta 10).
   const desired = await desiredFingerprintIdsMany([...new Set(state.employeeByUser.values())]);
-  const slotSet = new Set(slots.filter((s) => s.fingerprint_id != null).map((s) => `${s.device_user_id}|${s.fingerprint_id}`));
+  // Meta: hasta 2 huellas por persona en cada equipo (lib/fingerprintQuota), no todas.
   const fpStatus = (u: UserRow): { label: string; variant: "accent" | "neutral"; title?: string } | null => {
     const eid = state.employeeByUser.get(u.user_id);
     if (!eid) return null; // sin empleado: no se sincroniza
@@ -81,11 +82,19 @@ export default async function DeviceUsersPage({ params }: { params: Promise<{ de
         ? { label: "Por asignar", variant: "neutral", title: "Tiene huella en el equipo; se asigna a la persona en la próxima sincronización." }
         : { label: "Sin huella", variant: "neutral", title: "La persona no tiene huellas registradas todavía." };
     }
-    const here = want.filter((f) => slotSet.has(`${u.user_id}|${f}`)).length;
-    return here === want.length
+    const goal = Math.min(PER_PERSON, want.length);
+    const here = Math.max(u.bio_count, slots.filter((s) => s.device_user_id === u.user_id).length);
+    if (here > PER_PERSON) return { label: `${here} huellas (meta: ${PER_PERSON})`, variant: "neutral", title: "Tiene más de las necesarias: “Recortar huellas” le deja 2." };
+    return here >= goal
       ? { label: "Al día", variant: "accent" }
-      : { label: `Faltan huellas (${here} de ${want.length})`, variant: "neutral", title: "La sincronización copia las que faltan." };
+      : { label: `Faltan huellas (${here} de ${goal})`, variant: "neutral", title: "La sincronización copia las que faltan, si el equipo tiene espacio." };
   };
+  // Capacidad y recorte (solo administradores).
+  const capacity = deviceCapacity();
+  const deviceRow = await prisma.devices.findUnique({ where: { dev_id: devId }, select: { stat_fp_count: true } });
+  const fpTotal = deviceRow?.stat_fp_count ?? null;
+  const overGoal = users.filter((u) => u.bio_count > PER_PERSON && (u.user_privilege ?? "USER") === "USER");
+  const extra = overGoal.reduce((s, u) => s + u.bio_count - PER_PERSON, 0);
   const statusCell = (u: UserRow) => {
     const st = fpStatus(u);
     if (!st) return <span className="text-text/60">—</span>;
@@ -157,8 +166,35 @@ export default async function DeviceUsersPage({ params }: { params: Promise<{ de
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="m-0 text-sm text-text/75">
-          {users.length} usuario(s) según la última lectura. Las altas y bajas las hace el reconciliador por cédula.
+          {users.length} usuario(s) según la última lectura
+          {fpTotal != null && (
+            <>
+              {" · "}
+              <span className={fpTotal >= reserveLine(capacity) ? "font-semibold text-accent2" : undefined}>
+                {fpTotal} de {capacity} huellas{fpTotal >= capacity ? " (lleno)" : fpTotal >= reserveLine(capacity) ? " (casi lleno)" : ""}
+              </span>
+            </>
+          )}
+          . Las altas y bajas las hace el reconciliador por cédula.
         </p>
+        {access.isAdmin && overGoal.length > 0 && (
+          <OpButton
+            action={trimFingerprintsAction}
+            hidden={{ dev_id: devId }}
+            title="Recortar huellas"
+            variant="icon"
+            description={
+              <>
+                {overGoal.length} usuario(s) tienen más de {PER_PERSON} huellas en este equipo. A cada uno le deja{" "}
+                {PER_PERSON} (prefiere las enroladas aquí) y libera unas <strong>{extra}</strong>. Los administradores del
+                equipo no se tocan. Va de a un usuario: mientras se le recortan, unos segundos, no puede marcar. Conviene
+                hacerlo fuera del horario de trabajo. El avance se ve en «Procesando».
+              </>
+            }
+          >
+            {Icon.trash}
+          </OpButton>
+        )}
         {access.canEdit && (
         <OpButton
           action={syncUsersAction}

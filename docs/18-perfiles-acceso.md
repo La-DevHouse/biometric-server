@@ -15,8 +15,8 @@ falta un perfil de **solo lectura**. Las cuentas de siempre siguen siendo Admini
 - **Administrador** (`admin`): todo, en todas las empresas. Es el único que ve Cuentas, Auditoría,
   Categorías, Diagnóstico y la guía de estilos; crea, desactiva y agrupa empresas; corrige el serial
   de un equipo; asigna equipos sin sede; aprueba bajas frenadas; sincroniza todos los equipos; y es
-  el único que **edita huellas** (borrar un usuario del equipo, **cambiar su ID**, vaciar huellas o
-  marcaciones) y el único que **elimina personas** (ver abajo).
+  el único que **edita huellas** (borrar un usuario del equipo, **cambiar su ID**, **recortar huellas**,
+  vaciar huellas o marcaciones) y el único que **elimina personas** (ver abajo).
 - **Solo lectura** (`viewer`): ve y descarga (reportes, export a nómina), sin cambiar nada. Todas
   las empresas o solo las elegidas.
 - **Socio** (`operator`): trabaja con las empresas asignadas: datos de la empresa (no su grupo),

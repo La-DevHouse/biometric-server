@@ -86,6 +86,15 @@ async function main() {
     oldUser = { userId, candidate: await person(3, "Carla", "Vieja") };
   }
 
+  // --huellas-de-mas: el equipo casi lleno (950 de 1 000) y Ana con 3 huellas en él (Recortar huellas).
+  if (process.argv.includes("--huellas-de-mas")) {
+    await prisma.devices.update({ where: { dev_id: devId }, data: { stat_fp_count: 950 } });
+    await runAsync(`INSERT INTO users (dev_id, user_id, user_name, user_privilege) VALUES (?, ?, 'Ana P', 'USER')`, [devId, ana.cedula]);
+    for (const slot of [0, 1, 2]) {
+      await runAsync(`INSERT INTO enroll_data (dev_id, user_id, backup_number, data) VALUES (?, ?, ?, ?)`, [devId, ana.cedula, slot, Buffer.alloc(612, slot)]);
+    }
+  }
+
   process.stdout.write(
     JSON.stringify({
       companyId: company.id,

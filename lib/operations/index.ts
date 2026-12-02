@@ -26,7 +26,7 @@ import {
   employeeByDeviceUserId,
   MAX_FINGERPRINTS,
   cedulaDigits,
-  desiredFingerprints,
+  copyPlanForDevice,
   usedSlots,
   freeSlot,
   patchTemplateUserId,
@@ -34,7 +34,8 @@ import {
 } from "@/lib/fingerprints";
 import { sweepStaleOperations } from "./advance";
 import { fullPlan, interruptedYearPlan, logDataParams, planSteps, sincePlan, yearPlan, type SyncLogsPlan } from "./syncLogs";
-import { CHANGE_USER_ID_STEPS, needsResume, newChangeUserIdPlan, resumePlan, type ChangeUserIdPlan } from "./changeUserId";
+import { CHANGE_USER_ID_STEPS, needsResume, newChangeUserIdPlan, newTrimPlan, resumePlan, type ChangeUserIdPlan } from "./changeUserId";
+import { PER_PERSON } from "@/lib/fingerprintQuota";
 import { applicableDevices } from "@/lib/scope";
 import { isDeviceOnline } from "@/lib/deviceStatus";
 import { isPlaceholderDevId } from "@/lib/deviceIdentity";
@@ -435,6 +436,53 @@ export async function startChangeUserId(
   return { id, warning: offlineWarning(dev) };
 }
 
+/**
+ * "Recortar huellas" de un equipo (lib/operations/changeUserId, modo trim): a cada
+ * usuario con más de 2 huellas según la última lectura le deja 2. Salta a los
+ * administradores del equipo. Corre de a un usuario, en cadena. Devuelve la primera
+ * operación; el resto se encola sola.
+ */
+export async function startTrimFingerprints(devId: string, actorId: number | null): Promise<StartResult & { users: number; extra: number }> {
+  const dev = await ensureDevice(devId);
+  const device = await prisma.devices.findUnique({ where: { dev_id: devId }, select: { reported_dev_id: true, firmware: true } });
+  if (isPlaceholderDevId(device?.reported_dev_id) || /FC\d/i.test(device?.firmware ?? "")) {
+    throw new Error("Es un equipo facial: el recorte todavía no se puede hacer ahí.");
+  }
+  const running = await getAsync<{ id: number }>(
+    `SELECT id FROM operations WHERE kind = 'CHANGE_USER_ID' AND dev_id = ? AND plan_json LIKE '%"mode":"trim"%'
+        AND stage NOT IN ('done','mismatch','error','canceled') ORDER BY id LIMIT 1`,
+    [devId]
+  );
+  if (running) return { id: running.id, users: 0, extra: 0 };
+
+  const rows = await allAsync<{ user_id: string; n: number }>(
+    `SELECT ed.user_id, count(*)::int AS n
+       FROM enroll_data ed
+       LEFT JOIN users u ON u.dev_id = ed.dev_id AND u.user_id = ed.user_id
+      WHERE ed.dev_id = ? AND ed.backup_number BETWEEN 0 AND ? AND COALESCE(u.user_privilege, 'USER') = 'USER'
+      GROUP BY ed.user_id HAVING count(*) > ?
+      ORDER BY count(*) DESC, ed.user_id`,
+    [devId, MAX_FINGERPRINTS - 1, PER_PERSON]
+  );
+  if (rows.length === 0) {
+    throw new Error("Según la última lectura, nadie en este equipo tiene más de 2 huellas. Si cree que sí, relea los usuarios primero.");
+  }
+  const [first, ...rest] = rows.map((r) => r.user_id);
+  const chain = { queue: rest, total: rows.length, index: 1, freed: 0, trimmed: 0, skipped: 0 };
+  const plan = { ...newTrimPlan(first, chain, actorId), expectedFps: rows[0].n };
+  const id = await createOperation({
+    kind: "CHANGE_USER_ID",
+    label: `Recortar huellas 1/${rows.length} · ID ${first}`,
+    devId,
+    userId: first,
+    stepTotal: CHANGE_USER_ID_STEPS,
+    plan,
+  });
+  await queueCommandForOperation(id, devId, "GET_DEVICE_STATUS", {});
+  const extra = rows.reduce((s, r) => s + r.n - PER_PERSON, 0);
+  return { id, users: rows.length, extra, warning: offlineWarning(dev) };
+}
+
 export async function startSyncLogs(
   devId: string,
   opts: StartOptions & { since?: Date | null; mode?: "year" | "full" } = {}
@@ -691,8 +739,8 @@ export async function startAddEmployeeToDevice(
   const truncatedName = truncateUserName(userName);
   const privilege: Privilege = input.privilege ?? "USER";
 
-  // Las "10 primeras" huellas activas (R10 / O8).
-  const pendingFingerprints = (await desiredFingerprints(input.employeeId)).map((f) => f.id);
+  // Hasta 2 huellas por persona y equipo, según la capacidad (lib/fingerprintQuota).
+  const pendingFingerprints = (await copyPlanForDevice(devId, [{ employeeId: input.employeeId, cedula }])).copies.get(input.employeeId) ?? [];
 
   const warning = combineWarnings(
     truncatedName !== userName

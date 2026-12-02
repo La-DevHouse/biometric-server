@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requirePage, scopedDevIds } from "@/lib/access";
 import { applicableDevices } from "@/lib/scope";
-import { MAX_FINGERPRINTS, cedulaDigits } from "@/lib/fingerprints";
+import { cedulaDigits } from "@/lib/fingerprints";
+import { PER_PERSON } from "@/lib/fingerprintQuota";
 import { Table, Th, Td, Tr, RowLink } from "@/components/ui/Table";
 import { MobileList, MobileRow } from "@/components/ui/MobileRow";
 import { Tag } from "@/components/ui/Tag";
@@ -59,7 +60,8 @@ export default async function EmpleadoEquiposPage({
   // Cuenta limitada (docs/18): solo los equipos de las sedes de sus empresas.
   const visible = await scopedDevIds(access);
   const deviceIds = [...new Set([...scopeDevices, ...linkedBy.keys()])].filter((d) => visible === null || visible.includes(d));
-  const desired = employee.fingerprints.slice(0, MAX_FINGERPRINTS).map((f) => f.id);
+  // Meta por equipo: hasta 2 huellas (lib/fingerprintQuota); cuentan las que ya tiene ahí.
+  const goal = Math.min(PER_PERSON, employee.fingerprints.length);
   const [deviceRows, mySlots] = await Promise.all([
     prisma.devices.findMany({
       where: { dev_id: { in: deviceIds } },
@@ -73,13 +75,12 @@ export default async function EmpleadoEquiposPage({
   ]);
   const deviceStatus = deviceRows.map((d) => {
     const linked = linkedBy.get(d.dev_id) ?? null;
-    const have = new Set(mySlots.filter((x) => x.dev_id === d.dev_id).map((x) => x.fingerprint_id));
-    const synced = desired.filter((f) => have.has(f)).length;
+    const synced = mySlots.filter((x) => x.dev_id === d.dev_id).length;
     const status = !inScope.has(d.dev_id)
       ? { label: "Se quita (fuera del alcance)", variant: "neutral" as const }
       : !linked
         ? { label: "Pendiente de crear", variant: "neutral" as const }
-        : synced < desired.length
+        : synced < goal
           ? { label: "Faltan huellas", variant: "neutral" as const }
           : { label: "Al día", variant: "accent" as const };
     return {
@@ -129,7 +130,7 @@ export default async function EmpleadoEquiposPage({
                       <Td className="text-xs">{d.place}</Td>
                       <Td className="font-mono">{d.linked ?? <span className="text-text/60">—</span>}</Td>
                       <Td>
-                        {d.synced} de {desired.length}
+                        {d.synced} (meta {goal})
                       </Td>
                       <Td>
                         <Tag variant={d.status.variant}>{d.status.label}</Tag>
@@ -148,7 +149,7 @@ export default async function EmpleadoEquiposPage({
                   tags={<Tag variant={d.status.variant}>{d.status.label}</Tag>}
                   fields={[
                     { label: "Empresa · Sede", value: d.place },
-                    { label: "Huellas", value: `${d.synced} de ${desired.length}` },
+                    { label: "Huellas", value: `${d.synced} (meta ${goal})` },
                   ]}
                 />
               ))}
@@ -163,7 +164,7 @@ export default async function EmpleadoEquiposPage({
         </h3>
         <p className="m-0 text-xs text-text/70">
           Copias de referencia de la persona. Se registran solas cuando enrola un dedo en el teclado de cualquier equipo
-          de su alcance, y se copian a los demás. Se propagan las {MAX_FINGERPRINTS} primeras (límite del equipo).
+          de su alcance. A cada equipo se le copian hasta {PER_PERSON}, si tiene espacio: un mismo dedo enrolado en dos sedes es otra huella, y copiarlas todas llenaba los equipos.
         </p>
         {employee.fingerprints.length === 0 ? (
           <EmptyState
@@ -185,9 +186,6 @@ export default async function EmpleadoEquiposPage({
                 <Tr key={fp.id}>
                   <Td className="font-mono">
                     {i + 1}
-                    {i >= MAX_FINGERPRINTS && (
-                      <span className="text-accent2"> (no se propaga: pasa de {MAX_FINGERPRINTS})</span>
-                    )}
                   </Td>
                   <Td>
                     {fp.source_device ? (

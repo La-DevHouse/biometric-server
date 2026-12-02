@@ -7,6 +7,7 @@ import { DEFAULT_TZ, dateKeyInTz } from "@/lib/time";
 import { addDays } from "@/lib/attendance/compute";
 import { isDeviceOnline } from "@/lib/deviceStatus";
 import { devicesWithoutRecentMarks } from "@/lib/sync/attendance";
+import { deviceCapacity, reserveLine } from "@/lib/fingerprintQuota";
 
 export interface DayCounts {
   present: number;
@@ -61,6 +62,8 @@ export interface Dashboard {
     corrections7d: number;
     /** En línea y ya sincronizados, pero sin ninguna marcación del último año. */
     withoutRecentMarks: { devId: string; name: string }[];
+    /** Con 90 % o más de su capacidad de huellas. */
+    fullDevices: { devId: string; name: string; fp: number; full: boolean }[];
   };
   recent: RecentMark[];
 }
@@ -85,7 +88,14 @@ export async function dashboard(companyIds: number[] | null): Promise<Dashboard>
     // Equipos: los de las sedes del alcance; los sin sede solo para quien ve todas.
     prisma.devices.findMany({
       where: ids === null ? {} : { site: { company_id: { in: ids } } },
-      select: { dev_id: true, name: true, last_seen_at: true, site_id: true, site: { select: { name: true, company: { select: { name: true } } } } },
+      select: {
+        dev_id: true,
+        name: true,
+        last_seen_at: true,
+        site_id: true,
+        stat_fp_count: true,
+        site: { select: { name: true, company: { select: { name: true } } } },
+      },
     }),
     prisma.client_company.findMany({
       where: { status: "active", ...(ids === null ? {} : { id: { in: ids } }) },
@@ -201,6 +211,12 @@ export async function dashboard(companyIds: number[] | null): Promise<Dashboard>
   const withoutRecentMarks = assigned
     .filter((d) => noRecentMarks.includes(d.dev_id) && !offlineIds.has(d.dev_id))
     .map((d) => ({ devId: d.dev_id, name: d.name || d.dev_id }));
+  // Equipos llenos o casi (lib/fingerprintQuota): sin espacio no se copian huellas.
+  const line = reserveLine();
+  const fullDevices = assigned
+    .filter((d) => d.stat_fp_count != null && d.stat_fp_count >= line)
+    .map((d) => ({ devId: d.dev_id, name: d.name || d.dev_id, fp: d.stat_fp_count!, full: d.stat_fp_count! >= deviceCapacity() }))
+    .sort((a, b) => b.fp - a.fp);
 
   return {
     today,
@@ -230,6 +246,7 @@ export async function dashboard(companyIds: number[] | null): Promise<Dashboard>
       pendingHolds: holds,
       corrections7d: corrections,
       withoutRecentMarks,
+      fullDevices,
     },
     recent: recent.map((r) => ({
       ioTime: r.io_time,

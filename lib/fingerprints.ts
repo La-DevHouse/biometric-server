@@ -10,6 +10,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { resolveBinaryRef } from "@/lib/protocol";
+import { allocateCopies, deviceCapacity, FAILURE_BACKOFF_MS, type QuotaPerson, type QuotaResult } from "@/lib/fingerprintQuota";
 
 export const MAX_FINGERPRINTS = 10; // slots 0–9 por usuario y equipo (R10)
 export const MIN_TEMPLATE_BYTES = 612;
@@ -214,6 +215,72 @@ export async function desiredFingerprintIdsMany(
 export async function fingerprintOverflow(employeeId: number): Promise<number> {
   const n = await prisma.employee_fingerprint.count({ where: { employee_id: employeeId, status: "active" } });
   return Math.max(0, n - MAX_FINGERPRINTS);
+}
+
+/**
+ * Qué huellas copiar a este equipo para estas personas (regla en lib/fingerprintQuota):
+ * hasta 2 por persona contando las que ya tiene ahí, una primero a quien no tiene
+ * ninguna, la segunda solo con la reserva del 10 % libre, y sin repetir por 24 h una
+ * copia que el equipo no aceptó. `fpCount`: el total de huellas del equipo recién
+ * leído; si no se pasa, el último que se leyó.
+ */
+export async function copyPlanForDevice(
+  devId: string,
+  people: Array<{ employeeId: number; cedula: string }>,
+  fpCount?: number | null
+): Promise<QuotaResult & { fpCount: number; capacity: number }> {
+  const capacity = deviceCapacity();
+  const fp =
+    fpCount ??
+    Number((await prisma.devices.findUnique({ where: { dev_id: devId }, select: { stat_fp_count: true } }))?.stat_fp_count ?? 0);
+  if (people.length === 0) return { copies: new Map(), leftWithout: [], fpAfter: fp, fpCount: fp, capacity };
+
+  const ids = people.map((p) => p.employeeId);
+  const cedulas = people.map((p) => p.cedula);
+  const [canonical, slots, failures] = await Promise.all([
+    prisma.employee_fingerprint.findMany({
+      where: { employee_id: { in: ids }, status: "active" },
+      orderBy: [{ captured_at: "asc" }, { id: "asc" }],
+      select: { id: true, employee_id: true, source_dev_id: true },
+    }),
+    prisma.device_fingerprint_slot.findMany({
+      where: { dev_id: devId, device_user_id: { in: cedulas } },
+      select: { device_user_id: true, fingerprint_id: true, fingerprint: { select: { source_dev_id: true } } },
+    }),
+    prisma.fingerprint_copy_failure.findMany({
+      where: { dev_id: devId, device_user_id: { in: cedulas }, failed_at: { gt: new Date(Date.now() - FAILURE_BACKOFF_MS) } },
+      select: { device_user_id: true, fingerprint_id: true },
+    }),
+  ]);
+  const failed = new Set(failures.map((f) => `${f.device_user_id}|${f.fingerprint_id}`));
+
+  const quota: QuotaPerson[] = people.map((p) => {
+    const mine = slots.filter((s) => s.device_user_id === p.cedula);
+    const present = new Set(mine.map((s) => s.fingerprint_id).filter((x): x is number => x != null));
+    return {
+      employeeId: p.employeeId,
+      have: mine.length,
+      presentSources: mine.map((s) => s.fingerprint?.source_dev_id ?? null),
+      candidates: canonical
+        .filter((f) => f.employee_id === p.employeeId && !present.has(f.id) && !failed.has(`${p.cedula}|${f.id}`))
+        .map((f) => ({ id: f.id, source: f.source_dev_id })),
+    };
+  });
+  return { ...allocateCopies(quota, fp, capacity), fpCount: fp, capacity };
+}
+
+/** Copias que el equipo no aceptó: no se reintentan por 24 h. */
+export async function recordCopyFailures(
+  devId: string,
+  failures: Array<{ userId: string; fingerprintId: number; reason: string }>
+): Promise<void> {
+  for (const f of failures) {
+    await prisma.fingerprint_copy_failure.upsert({
+      where: { dev_id_device_user_id_fingerprint_id: { dev_id: devId, device_user_id: f.userId, fingerprint_id: f.fingerprintId } },
+      create: { dev_id: devId, device_user_id: f.userId, fingerprint_id: f.fingerprintId, reason: f.reason },
+      update: { reason: f.reason, failed_at: new Date() },
+    });
+  }
 }
 
 /** Primer slot 0–9 que no está en uso, o null si están los 10 ocupados. */

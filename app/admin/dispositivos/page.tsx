@@ -7,6 +7,9 @@ import { Table, Th, Td, Tr, RowLink } from "@/components/ui/Table";
 import { MobileList, MobileRow } from "@/components/ui/MobileRow";
 import { Tag } from "@/components/ui/Tag";
 import { SyncAllButton } from "@/components/admin/SyncAllButton";
+import { MultiOpButton } from "@/components/admin/MultiOpButton";
+import { Icon } from "@/components/ui/icons";
+import { trimAllFingerprintsAction } from "@/app/admin/actions";
 import { DeviceFilters } from "@/components/admin/DeviceFilters";
 import { EmptyState } from "@/components/ui/EmptyState";
 
@@ -101,6 +104,23 @@ export default async function DispositivosPage({ searchParams }: { searchParams:
           <DeviceFilters companies={companies} />
         </Suspense>
         {access.isAdmin && <SyncAllButton />}
+        {access.isAdmin && (
+          <MultiOpButton
+            action={trimAllFingerprintsAction}
+            hidden={{}}
+            title="Recortar huellas en todos los equipos"
+            variant="icon"
+            description={
+              <>
+                En cada equipo de huella, deja a cada usuario con <strong>2 huellas</strong> (prefiere las enroladas en ese
+                equipo) para liberar espacio. Los administradores del equipo no se tocan. Va de a un usuario: mientras se le
+                recortan, unos segundos, no puede marcar. Conviene hacerlo fuera del horario de trabajo.
+              </>
+            }
+          >
+            {Icon.trash}
+          </MultiOpButton>
+        )}
       </div>
       <p className="m-0 text-sm text-text/75">
         {devices.length === all.length ? `${all.length} equipo(s)` : `${devices.length} de ${all.length} equipo(s)`}

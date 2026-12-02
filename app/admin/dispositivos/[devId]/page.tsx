@@ -4,6 +4,7 @@ import { requirePage } from "@/lib/access";
 import { getAsync, initDb, prisma } from "@/lib/db";
 import { isDeviceOnline } from "@/lib/deviceStatus";
 import { devicesWithoutRecentMarks } from "@/lib/sync/attendance";
+import { deviceCapacity, reserveLine } from "@/lib/fingerprintQuota";
 import { formatRelativeTime } from "@/lib/formatRelativeTime";
 import { Card, CardMeta } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
@@ -105,6 +106,25 @@ export default async function DeviceDetailPage({ params }: { params: Promise<{ d
             Este equipo está desconectado. Puede encolar operaciones; se ejecutarán cuando vuelva a reportarse.
           </CardMeta>
         </Card>
+      )}
+
+      {device.stat_fp_count != null && device.stat_fp_count >= reserveLine() && (
+        <div className="border border-accent2 p-3 text-sm">
+          <strong>{device.stat_fp_count >= deviceCapacity() ? "Equipo lleno" : "Equipo casi lleno"}:</strong>{" "}
+          {device.stat_fp_count} de {deviceCapacity()} huellas.{" "}
+          {device.stat_fp_count >= deviceCapacity()
+            ? "No se le pueden copiar más huellas, y quien no tenga ninguna aquí no podrá marcar."
+            : "Solo se le copia la primera huella de cada persona; el resto del espacio queda para enrolar gente nueva."}{" "}
+          {access.isAdmin && (
+            <>
+              Para liberar espacio, use “Recortar huellas” en{" "}
+              <Link href={`${base}/usuarios`} className="text-accent no-underline hover:underline">
+                Usuarios
+              </Link>
+              .
+            </>
+          )}
+        </div>
       )}
 
       {online && noRecentMarks && (
