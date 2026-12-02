@@ -74,3 +74,8 @@ docs/adempiere/exports/**
 /results/
 /results.json
 /scripts/results/
+
+# Reuniones (/procesar-reunion): el audio y la transcripción cruda traen cédulas, RIF y teléfonos
+# dictados en voz alta. Quedan solo en la máquina; se versionan los .md ya depurados.
+docs/reuniones/**/00-audio-*
+docs/reuniones/**/00-transcripcion-*.txt
