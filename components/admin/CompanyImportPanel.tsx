@@ -17,6 +17,7 @@ import type { PreviewPerson, PreviewView } from "@/lib/import/service";
 import type { CategoryChoice, CategoryOp, DuplicateOption } from "@/lib/import/plan";
 import { BIRTH_FIELD, STATUS_FIELD } from "@/lib/import/changeFields";
 import { EMPLOYEE_STATUS_LABEL } from "@/lib/employeeStatus";
+import { startNavigationProgress } from "@/components/admin/NavigationProgress";
 
 const SELECT = `${FIELD_INPUT} h-auto! py-[6px] text-sm`;
 const fmtDate = (ymd: string) => ymd.split("-").reverse().join("/");
@@ -108,6 +109,7 @@ export function CompanyImportPanel({ companyId, resumeRunId }: { companyId: numb
         if (res.ok) {
           push("ok", res.message);
           reset();
+          startNavigationProgress(`/admin/empresas/${companyId}/empleados`);
           router.push(`/admin/empresas/${companyId}/empleados`);
           router.refresh();
           return;

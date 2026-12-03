@@ -3,6 +3,7 @@
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useTransition } from "react";
 import { FIELD_INPUT as INPUT_CLASS } from "@/components/ui/fieldStyles";
+import { startNavigationProgress } from "@/components/admin/NavigationProgress";
 
 /**
  * Búsqueda de Equipo → Usuarios (Reunión 4, H-21): por nombre o ID, a la vista, y
@@ -25,7 +26,11 @@ export function DeviceUserFilters() {
     if (value) params.set(name, value);
     else params.delete(name);
     const qs = params.toString();
-    startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname));
+    {
+      const href = qs ? `${pathname}?${qs}` : pathname;
+      startNavigationProgress(href);
+      startTransition(() => router.replace(href));
+    }
   }
 
   return (

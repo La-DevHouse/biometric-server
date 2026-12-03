@@ -10,6 +10,7 @@ import { FIELD_INPUT as INPUT } from "@/components/ui/fieldStyles";
 import { useToast } from "./Toaster";
 import { deleteEmployeeAction } from "@/app/admin/empleados/actions";
 import type { EmployeeDeletionInfo } from "@/lib/employeeDeletion";
+import { startNavigationProgress } from "@/components/admin/NavigationProgress";
 
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
@@ -47,6 +48,7 @@ export function DeleteEmployeeDialog({
       if (r.ok) {
         push("ok", r.message);
         close();
+        startNavigationProgress("/admin/empleados");
         router.push("/admin/empleados");
       } else push("error", r.error);
     });

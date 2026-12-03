@@ -65,8 +65,8 @@
     "semantic_hash": "ad5720e820a79da0d54dce241a5693e5"
   },
   "components/admin/AdminShell.tsx": {
-    "mtime": 1792417604.0767972,
-    "ast_hash": "516c580ec3d8ca75dd57ad6a482da260",
+    "mtime": 1796306148.8648129,
+    "ast_hash": "e34bb97629a7c3d0200a5b947df41109",
     "semantic_hash": ""
   },
   "components/admin/ChangePrivilegeDialog.tsx": {
@@ -130,8 +130,8 @@
     "semantic_hash": ""
   },
   "components/ui/DeviceSelect.tsx": {
-    "mtime": 1790807460.8167093,
-    "ast_hash": "4548b662b45ba2aed54b4dfaf4b8f65a",
+    "mtime": 1796306148.8608134,
+    "ast_hash": "4fb94c2f9d4ff85f48bb8a8e6c5ce8a1",
     "semantic_hash": ""
   },
   "components/ui/Dialog.tsx": {
@@ -335,7 +335,7 @@
     "semantic_hash": ""
   },
   "tsconfig.json": {
-    "mtime": 1796304480.6146157,
+    "mtime": 1796306469.0012822,
     "ast_hash": "ab575e944f15d39a5486cf9fca385c5e",
     "semantic_hash": ""
   },
@@ -755,8 +755,8 @@
     "semantic_hash": ""
   },
   "components/admin/CommandPalette.tsx": {
-    "mtime": 1792378244.7330148,
-    "ast_hash": "f57c53731e0aae27b25084d3a0befb6f",
+    "mtime": 1796306148.8628132,
+    "ast_hash": "68e45a1fefe4154adabc3cca0df0de5d",
     "semantic_hash": ""
   },
   "components/admin/CompanyFormDialog.tsx": {
@@ -765,8 +765,8 @@
     "semantic_hash": ""
   },
   "components/admin/CompanyImportPanel.tsx": {
-    "mtime": 1794846027.4698496,
-    "ast_hash": "a981a441ac68e4864a995f05a9f1efae",
+    "mtime": 1796306157.8620918,
+    "ast_hash": "f2d3bb572c2210990681fdfe7f6cde87",
     "semantic_hash": ""
   },
   "components/admin/CompanyTabs.tsx": {
@@ -785,8 +785,8 @@
     "semantic_hash": ""
   },
   "components/admin/DeleteEmployeeDialog.tsx": {
-    "mtime": 1794846773.309592,
-    "ast_hash": "8b1f2f20dd718c674a667506befeb8b7",
+    "mtime": 1796306157.8641014,
+    "ast_hash": "78a13788e8953b87be59cee9a9ace5bb",
     "semantic_hash": ""
   },
   "components/admin/DepartmentFormDialog.tsx": {
@@ -800,8 +800,8 @@
     "semantic_hash": ""
   },
   "components/admin/DeviceFilters.tsx": {
-    "mtime": 1790807460.7596512,
-    "ast_hash": "53bdc6ea95f82cfa217cb130808e1bcc",
+    "mtime": 1796306148.858415,
+    "ast_hash": "2e55f6cb5595483340bcb5ad23d11c16",
     "semantic_hash": ""
   },
   "components/admin/DeviceSerialDialog.tsx": {
@@ -825,8 +825,8 @@
     "semantic_hash": ""
   },
   "components/admin/EmployeeFiltersDialog.tsx": {
-    "mtime": 1794846027.4727027,
-    "ast_hash": "2d238d6148400b873027b54dc275ff34",
+    "mtime": 1796306148.8594136,
+    "ast_hash": "39d4440bdac9e439985b5a5d5d32a283",
     "semantic_hash": ""
   },
   "components/admin/EmployeeFormDialog.tsx": {
@@ -870,8 +870,8 @@
     "semantic_hash": ""
   },
   "components/admin/ImportEmployeesButton.tsx": {
-    "mtime": 1790807460.779563,
-    "ast_hash": "d90454fac63b49789c225403bd475f2a",
+    "mtime": 1796306157.8654876,
+    "ast_hash": "d5250f31df6fee654b33a2223bc725b5",
     "semantic_hash": ""
   },
   "components/admin/MultiOpButton.tsx": {
@@ -965,8 +965,8 @@
     "semantic_hash": ""
   },
   "components/admin/UrlFilters.tsx": {
-    "mtime": 1796270119.1332521,
-    "ast_hash": "018bc3691a78d94237d59ba5797dac4a",
+    "mtime": 1796306148.8559198,
+    "ast_hash": "fa5c0524c86cbceb08471968fd5a6132",
     "semantic_hash": ""
   },
   "components/admin/useOperation.ts": {
@@ -1795,8 +1795,8 @@
     "semantic_hash": ""
   },
   "docs/19-estado-proyecto.md": {
-    "mtime": 1796270311.471001,
-    "ast_hash": "7bdd441f28a61fd572e64bc071ff2f63",
+    "mtime": 1796306477.5237005,
+    "ast_hash": "73c9cb06ce10e5db12c9fd110c15a75b",
     "semantic_hash": ""
   },
   "app/admin/empleados/[id]/asistencia/export/route.ts": {
@@ -1805,8 +1805,8 @@
     "semantic_hash": ""
   },
   "components/admin/DeviceUserFilters.tsx": {
-    "mtime": 1796270525.1007009,
-    "ast_hash": "d8cb9c701990ff122a5dfd730a75b863",
+    "mtime": 1796306148.8574183,
+    "ast_hash": "fb8d8431b9e051d570c11dd04a32c8c8",
     "semantic_hash": ""
   },
   "docs/guias/conectar-equipo.md": {
@@ -1847,6 +1847,16 @@
   "docs/propuesta-nomina.pdf": {
     "mtime": 1796302097.6303616,
     "ast_hash": "b866de8f19b79a27ed22def8cbef3deb",
+    "semantic_hash": ""
+  },
+  "app/admin/loading.tsx": {
+    "mtime": 1796306136.6125984,
+    "ast_hash": "89c237414e1b38bd25d1db8c5d0b05e7",
+    "semantic_hash": ""
+  },
+  "components/admin/NavigationProgress.tsx": {
+    "mtime": 1796306127.9709141,
+    "ast_hash": "f7027783e6ecd3262fe31768cd83623c",
     "semantic_hash": ""
   }
 }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { cx } from "@/lib/cx";
 import type { SearchHit, SearchKind } from "@/lib/search";
 import { Icon } from "@/components/ui/icons";
+import { startNavigationProgress } from "@/components/admin/NavigationProgress";
 
 // Mismas figuras que el menú lateral (components/ui/icons.tsx → nav*).
 const KIND: Record<SearchKind, { label: string; icon: React.ReactNode }> = {
@@ -157,6 +158,7 @@ export function CommandPalette() {
   function go(hit: SearchHit) {
     saveRecent(hit);
     setOpen(false);
+    startNavigationProgress(hit.href);
     router.push(hit.href);
   }
 

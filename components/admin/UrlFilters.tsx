@@ -5,6 +5,7 @@ import { useEffect, useRef, useTransition } from "react";
 import { FiltersDialog } from "@/components/ui/FiltersDialog";
 import { Combobox, type ComboboxOption } from "@/components/ui/Combobox";
 import { FIELD_INPUT as INPUT, FIELD_LABEL as LABEL } from "@/components/ui/fieldStyles";
+import { startNavigationProgress } from "@/components/admin/NavigationProgress";
 
 export type UrlFilterField =
   | { name: string; label: string; type: "date" }
@@ -37,14 +38,22 @@ export function UrlFilters({ fields }: { fields: UrlFilterField[] }) {
     if (value) params.set(name, value);
     else params.delete(name);
     const qs = params.toString();
-    startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname));
+    {
+      const href = qs ? `${pathname}?${qs}` : pathname;
+      startNavigationProgress(href);
+      startTransition(() => router.replace(href));
+    }
   }
 
   function clearAll() {
     const params = new URLSearchParams(searchParams.toString());
     for (const f of fields) params.delete(f.name);
     const qs = params.toString();
-    startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname));
+    {
+      const href = qs ? `${pathname}?${qs}` : pathname;
+      startNavigationProgress(href);
+      startTransition(() => router.replace(href));
+    }
   }
 
   return (

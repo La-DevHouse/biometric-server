@@ -6,6 +6,7 @@ import { FiltersDialog } from "@/components/ui/FiltersDialog";
 import { Combobox } from "@/components/ui/Combobox";
 import { EMPLOYEE_STATUSES, EMPLOYEE_STATUS_LABEL } from "@/lib/employeeStatus";
 import { FIELD_INPUT as INPUT_CLASS, FIELD_LABEL as LABEL } from "@/components/ui/fieldStyles";
+import { startNavigationProgress } from "@/components/admin/NavigationProgress";
 
 /**
  * Los filtros de Empleados desordenaban la barra superior — se agrupan
@@ -37,13 +38,17 @@ export function EmployeeFiltersDialog({
       if (value) params.set(key, value);
       else params.delete(key);
     }
+    startNavigationProgress(`${pathname}?${params.toString()}`);
     startTransition(() => {
       router.push(`${pathname}?${params.toString()}`);
     });
   }
 
   return (
-    <FiltersDialog activeCount={activeCount} onClear={() => startTransition(() => router.push(pathname))}>
+    <FiltersDialog activeCount={activeCount} onClear={() => {
+        startNavigationProgress(pathname);
+        startTransition(() => router.push(pathname));
+      }}>
       <label className={LABEL}>
         Buscar
         <input

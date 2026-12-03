@@ -3,6 +3,7 @@
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 import { FIELD_INPUT } from "./fieldStyles";
+import { startNavigationProgress } from "@/components/admin/NavigationProgress";
 
 export interface DeviceOption {
   dev_id: string;
@@ -34,6 +35,7 @@ export function DeviceSelect({
     const params = new URLSearchParams(searchParams.toString());
     if (e.target.value) params.set(paramName, e.target.value);
     else params.delete(paramName);
+    startNavigationProgress(`${pathname}?${params.toString()}`);
     startTransition(() => {
       router.push(`${pathname}?${params.toString()}`);
     });

@@ -192,6 +192,16 @@
     animation: op-pulse 1.2s ease-in-out infinite;
   }
 
+  /* Barra de "cargando" al cambiar de página (NavigationProgress): avanza
+     rápido al principio y se frena cerca del final, sin llegar nunca sola. */
+  @keyframes nav-progress {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(0.92); }
+  }
+  .nav-progress-loading {
+    animation: nav-progress 8s cubic-bezier(0.08, 0.7, 0.25, 1) forwards;
+  }
+
   /* Las marcas de esquina de Card (StatCard) ahora son 2 brackets en L con
      utilidades de Tailwind directas (ver Corners() en Card.tsx) — el
      crosshair de 4 esquinas de acá quedó reemplazado por el sistema nuevo,

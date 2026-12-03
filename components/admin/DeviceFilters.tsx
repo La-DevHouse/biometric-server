@@ -5,6 +5,7 @@ import { useTransition } from "react";
 import { FiltersDialog } from "@/components/ui/FiltersDialog";
 import { Combobox } from "@/components/ui/Combobox";
 import { FIELD_INPUT as INPUT_CLASS, FIELD_LABEL as LABEL } from "@/components/ui/fieldStyles";
+import { startNavigationProgress } from "@/components/admin/NavigationProgress";
 
 /**
  * Búsqueda + filtros de la lista de Equipos (docs/11 E1). La búsqueda queda a
@@ -29,6 +30,7 @@ export function DeviceFilters({ companies }: { companies: { id: number; name: st
       if (value) params.set(key, value);
       else params.delete(key);
     }
+    startNavigationProgress(`${pathname}?${params.toString()}`);
     startTransition(() => {
       router.replace(`${pathname}?${params.toString()}`);
     });

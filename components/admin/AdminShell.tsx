@@ -13,6 +13,7 @@ import { CommandPalette } from "./CommandPalette";
 import { Icon } from "@/components/ui/icons";
 import { PROFILE_LABEL, type Profile } from "@/lib/accessLabels";
 import { ChangeMyPasswordDialog } from "./ChangeMyPasswordDialog";
+import { NavigationProgress } from "./NavigationProgress";
 
 // Una figura por sección (components/ui/icons.tsx → nav*), en SVG como el resto
 // del panel: antes eran caracteres Unicode (⌂ ▤ ▢ ◉ ☰ ◫ ⚿) que no decían nada.
@@ -103,6 +104,7 @@ export function AdminShell({
 
   return (
     <ToastProvider>
+      <NavigationProgress />
       <OperationsTrackerProvider>
       {/* h-dvh, no h-screen: 100vh no descuenta la barra de direcciones
           dinámica del navegador en mobile — recorta el fondo de la página
