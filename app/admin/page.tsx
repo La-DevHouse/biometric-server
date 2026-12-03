@@ -36,7 +36,7 @@ export default async function InicioPage() {
   // Lo que conviene revisar, solo si hay algo. Cada aviso lleva al caso exacto: con un
   // solo caso, el título va directo a él; con varios, a la lista filtrada, y debajo
   // cada caso es su propio enlace (Reunión 4).
-  type Case = { text: string; href: string };
+  type Case = { text: string; note?: string; href: string };
   const attention: { label: string; detail?: string; href?: string; cases?: Case[]; more?: number }[] = [];
   const MAX_CASES = 6;
   const deviceUrl = (devId: string, rest = "") => `/admin/dispositivos/${encodeURIComponent(devId)}${rest}`;
@@ -45,7 +45,7 @@ export default async function InicioPage() {
     attention.push({
       label: `${off.length} equipo${off.length === 1 ? "" : "s"} sin conexión`,
       href: off.length === 1 ? deviceUrl(off[0].devId) : "/admin/dispositivos?estado=offline",
-      cases: off.slice(0, MAX_CASES).map((x) => ({ text: `${x.name} (${formatRelativeTime(x.lastSeen)})`, href: deviceUrl(x.devId) })),
+      cases: off.slice(0, MAX_CASES).map((x) => ({ text: x.name, note: formatRelativeTime(x.lastSeen), href: deviceUrl(x.devId) })),
       more: off.length - MAX_CASES,
     });
   }
@@ -58,7 +58,7 @@ export default async function InicioPage() {
         : `${fd.length} equipo${fd.length === 1 ? "" : "s"} casi lleno${fd.length === 1 ? "" : "s"} de huellas`,
       detail: "Sin espacio no se copian huellas: un administrador puede liberarlo con “Recortar huellas” en Usuarios.",
       href: fd.length === 1 ? deviceUrl(fd[0].devId, "/usuarios") : undefined,
-      cases: fd.slice(0, MAX_CASES).map((x) => ({ text: `${x.name} (${x.fp})`, href: deviceUrl(x.devId, "/usuarios") })),
+      cases: fd.slice(0, MAX_CASES).map((x) => ({ text: x.name, note: `${x.fp} huellas`, href: deviceUrl(x.devId, "/usuarios") })),
       more: fd.length - MAX_CASES,
     });
   }
@@ -85,7 +85,7 @@ export default async function InicioPage() {
       label: `${d.attention.withoutSchedule} contrato${d.attention.withoutSchedule === 1 ? "" : "s"} vigente${d.attention.withoutSchedule === 1 ? "" : "s"} sin horario`,
       detail: "Solo cuentan horas: sin tardanzas ni ausencias. Cada enlace abre los empleados sin horario de esa empresa, listos para “Asignar horario”.",
       href: ws.length === 1 ? url(ws[0].id) : undefined,
-      cases: ws.slice(0, MAX_CASES).map((c) => ({ text: `${c.name} (${c.withoutSchedule})`, href: url(c.id) })),
+      cases: ws.slice(0, MAX_CASES).map((c) => ({ text: c.name, note: String(c.withoutSchedule), href: url(c.id) })),
       more: ws.length - MAX_CASES,
     });
   }
@@ -96,7 +96,7 @@ export default async function InicioPage() {
       label: `${d.attention.unmatchedIds} ID${d.attention.unmatchedIds === 1 ? "" : "s"} de equipo sin empleado`,
       detail: "Marcaron en los últimos 7 días con un ID que no es la cédula de nadie registrado: no salen en el export. Corríjalos con “Cambiar ID” en el equipo.",
       href: um.length === 1 ? url(um[0]) : undefined,
-      cases: um.slice(0, MAX_CASES).map((x) => ({ text: `${x.name} (ID ${x.userIds.join(", ")})`, href: url(x) })),
+      cases: um.slice(0, MAX_CASES).map((x) => ({ text: x.name, note: `ID ${x.userIds.join(", ")}`, href: url(x) })),
       more: um.length - MAX_CASES,
     });
   }
@@ -186,20 +186,23 @@ export default async function InicioPage() {
                 ) : (
                   <span className="text-sm font-semibold">{a.label}</span>
                 )}
-                {a.cases && a.cases.length > 0 && (
-                  <CardMeta>
-                    {a.cases.map((c, i) => (
-                      <span key={c.href}>
-                        {i > 0 && ", "}
-                        <Link href={c.href} className="text-accent no-underline hover:underline">
-                          {c.text}
-                        </Link>
-                      </span>
-                    ))}
-                    {(a.more ?? 0) > 0 && ` y ${a.more} más`}
-                  </CardMeta>
-                )}
                 {a.detail && <CardMeta>{a.detail}</CardMeta>}
+                {a.cases && a.cases.length > 0 && (
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    {a.cases.map((c) => (
+                      <Link
+                        key={c.href}
+                        href={c.href}
+                        title={c.note ? `${c.text} · ${c.note}` : c.text}
+                        className="inline-flex max-w-full items-center gap-1.5 border border-divider bg-surface px-2 py-0.5 text-xs text-accent no-underline hover:border-accent"
+                      >
+                        <span className="max-w-[16rem] truncate">{c.text}</span>
+                        {c.note && <span className="shrink-0 font-mono text-text/60">{c.note}</span>}
+                      </Link>
+                    ))}
+                    {(a.more ?? 0) > 0 && <span className="text-xs text-text/60">y {a.more} más</span>}
+                  </div>
+                )}
               </li>
             ))}
           </ul>
