@@ -73,7 +73,7 @@ Confirmaciones: H-19, H-20, H-25.
 | --- | --- | --- | --- | --- |
 | H-26 | Decidir si el servidor de Nuremberg es el definitivo antes de apuntar más equipos (`docs/06`, `docs/19`) | decisión | **P0** | — |
 | H-29 | Migrar los equipos que faltan, después de H-26 | decisión | **P0** | Q23 |
-| H-27 | Verificar en producción (solo lectura) que el grupo Farmalido comparte empleados y tiene sus 6 sedes. **Aprobado; espera el túnel a producción** | confirmación | **P1** | — |
+| H-27 | Verificar en producción (solo lectura) que el grupo Farmalido comparte empleados y tiene sus 6 sedes. ✅ **Verificado (2026-12-03, solo lectura):** «GRUPO FARMALYDO» activo, comparte empleados, 6 empresas con 1 sede y 1 equipo cada una. Hoy nadie tiene contrato en dos de ellas. | confirmación | **P1** | — |
 | ✅ H-33 | Guía escrita para el personal de ALCO: [`docs/guias/conectar-equipo.md`](../../guias/conectar-equipo.md). Sin la IP. Falta el video, si se quiere | nuevo | **P1** | Q26 |
 | H-30 | Piloto del facial en la panadería o el restaurante | nuevo | P2 | Q24 |
 | H-31 | Qué hacer con los docentes que solo marcan la entrada (`M-03`) | pregunta | P2 | Q19 |
@@ -164,7 +164,8 @@ Confirmaciones: H-44 (principio: el sistema absorbe los formatos del cliente), H
 ## Pendientes internos del equipo (no son para Ezequiel)
 - **Servidor definitivo** (H-26): decidir antes de la próxima visita a sedes.
 - **Farmalido** (H-27): verificar en producción, solo lectura, que el grupo comparte empleados y tiene
-  sus 6 sedes. Lo mismo con Clip (Q28).
+  sus 6 sedes. ✅ Verificado el 2026-12-03. «Clip» sería «TIENDAS KLIP, C.A.»: existe pero **no** está en
+  ningún grupo, así que su gente no ve los equipos de Farmalydo (sigue Q28).
 - **Corregir las dos explicaciones** que no coinciden con el sistema (H-04, H-12), o cambiar el
   sistema para que coincida.
 - **Cambiar ID** (H-24): verificarlo en un equipo real y mostrárselo a Ezequiel.
