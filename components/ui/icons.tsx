@@ -146,6 +146,18 @@ export const Icon = {
     </Svg>
   ),
   export: <Svg><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></Svg>,
+  search: (
+    <Svg>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M16 16l4.5 4.5" />
+    </Svg>
+  ),
+  chevronLeft: <Svg><path d="M15 5l-7 7 7 7" /></Svg>,
+  chevronRight: <Svg><path d="M9 5l7 7-7 7" /></Svg>,
+  // Orden de una columna: ascendente, descendente y "se puede ordenar".
+  sortAsc: <Svg><path d="M12 19V5M6 11l6-6 6 6" /></Svg>,
+  sortDesc: <Svg><path d="M12 5v14M6 13l6 6 6-6" /></Svg>,
+  sortable: <Svg><path d="M8 9l4-4 4 4M8 15l4 4 4-4" /></Svg>,
 } as const;
 
 /**

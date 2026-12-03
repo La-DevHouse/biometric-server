@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cx } from "@/lib/cx";
 import type { ReactNode, TableHTMLAttributes } from "react";
+import { Icon } from "./icons";
 
 export function Table({
   className,
@@ -31,6 +32,62 @@ export function Th({ className, children }: { className?: string; children?: Rea
       )}
     >
       {children}
+    </th>
+  );
+}
+
+/**
+ * Encabezado que ordena la lista al hacer clic. Es un enlace (el orden vive en
+ * la URL, ?orden=&dir=): se puede abrir en otra pestaña y volver atrás. Quien
+ * lo usa arma el `href` (activo ascendente → descendente; si no, ascendente).
+ */
+export function SortTh({
+  href,
+  active,
+  dir,
+  className,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  dir: "asc" | "desc";
+  className?: string;
+  children: ReactNode;
+}) {
+  const label = active
+    ? dir === "asc"
+      ? "orden ascendente; clic para invertir"
+      : "orden descendente; clic para invertir"
+    : "clic para ordenar";
+  return (
+    <th
+      aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}
+      className={cx(
+        "text-left font-mono text-2xs font-normal tracking-[0.12em] uppercase whitespace-nowrap p-0",
+        "bg-chrome border-b border-neutral-400",
+        active ? "text-text" : "text-neutral-700",
+        className
+      )}
+    >
+      <Link
+        href={href}
+        scroll={false}
+        title={label}
+        className={cx(
+          "group/sort flex items-center gap-1.5 px-[14px] py-[9px] no-underline text-inherit",
+          "hover:bg-neutral-200 hover:text-text focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2"
+        )}
+      >
+        {children}
+        <span
+          className={cx(
+            "text-[13px]",
+            active ? "text-accent" : "text-neutral-500 opacity-0 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100"
+          )}
+        >
+          {active ? (dir === "asc" ? Icon.sortAsc : Icon.sortDesc) : Icon.sortable}
+        </span>
+      </Link>
     </th>
   );
 }

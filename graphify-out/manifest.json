@@ -40,8 +40,8 @@
     "semantic_hash": ""
   },
   "app/admin/page.tsx": {
-    "mtime": 1796302097.068011,
-    "ast_hash": "5279ee8d91d886a1100eb0b82885e45a",
+    "mtime": 1796306948.3443017,
+    "ast_hash": "759b2ce31d3af8a1e4c1015480f15294",
     "semantic_hash": ""
   },
   "app/api/operations/[id]/route.ts": {
@@ -155,8 +155,8 @@
     "semantic_hash": "35e6a7f793605ccc46de8536aebaf60b"
   },
   "components/ui/Table.tsx": {
-    "mtime": 1790807460.8300824,
-    "ast_hash": "26e48848ea8d70ece3421bc661ffe1b6",
+    "mtime": 1796307895.555324,
+    "ast_hash": "a24735a0edcafe9103b304c176c5971f",
     "semantic_hash": ""
   },
   "components/ui/Tag.tsx": {
@@ -335,7 +335,7 @@
     "semantic_hash": ""
   },
   "tsconfig.json": {
-    "mtime": 1796306469.0012822,
+    "mtime": 1796309020.168231,
     "ast_hash": "ab575e944f15d39a5486cf9fca385c5e",
     "semantic_hash": ""
   },
@@ -580,8 +580,8 @@
     "semantic_hash": ""
   },
   "app/admin/empleados/page.tsx": {
-    "mtime": 1794846027.4678524,
-    "ast_hash": "17210179161c8da35e165b97de22e6d5",
+    "mtime": 1796307923.0807838,
+    "ast_hash": "8e4af0c92ceee9475a94e47b8e8172d7",
     "semantic_hash": ""
   },
   "app/admin/empresas/[id]/asistencia/DaysView.tsx": {
@@ -825,8 +825,8 @@
     "semantic_hash": ""
   },
   "components/admin/EmployeeFiltersDialog.tsx": {
-    "mtime": 1796306148.8594136,
-    "ast_hash": "39d4440bdac9e439985b5a5d5d32a283",
+    "mtime": 1796307895.5529685,
+    "ast_hash": "1917ea4c8fef9af1b54a251d2ea785aa",
     "semantic_hash": ""
   },
   "components/admin/EmployeeFormDialog.tsx": {
@@ -1025,8 +1025,8 @@
     "semantic_hash": ""
   },
   "components/ui/icons.tsx": {
-    "mtime": 1792415458.3923063,
-    "ast_hash": "890bb4b156b721e8450a39fe73cba6ff",
+    "mtime": 1796307895.5574162,
+    "ast_hash": "586143f465a4acf30ee94b1a917328ea",
     "semantic_hash": ""
   },
   "components/ui/useFormSubmit.ts": {
@@ -1065,8 +1065,8 @@
     "semantic_hash": ""
   },
   "e2e/empleados.spec.ts": {
-    "mtime": 1794846355.283617,
-    "ast_hash": "ce04ae0fdf682891dec871a92268c870",
+    "mtime": 1796307967.078568,
+    "ast_hash": "a99abe943af28202ae10e0704e1181f4",
     "semantic_hash": ""
   },
   "e2e/empresas.spec.ts": {
@@ -1857,6 +1857,36 @@
   "components/admin/NavigationProgress.tsx": {
     "mtime": 1796306127.9709141,
     "ast_hash": "f7027783e6ecd3262fe31768cd83623c",
+    "semantic_hash": ""
+  },
+  "components/admin/ListSearch.tsx": {
+    "mtime": 1796307777.5522275,
+    "ast_hash": "337f4a331084d5f7f5a3773aa4b6cfc1",
+    "semantic_hash": ""
+  },
+  "components/admin/MobileSortSelect.tsx": {
+    "mtime": 1796307797.3963535,
+    "ast_hash": "45935129bce0a1941c3cdd1e3e41b4ff",
+    "semantic_hash": ""
+  },
+  "components/ui/PageSizeSelect.tsx": {
+    "mtime": 1796307757.7725964,
+    "ast_hash": "e3ca79b04d3bfd19167347b4a970cf58",
+    "semantic_hash": ""
+  },
+  "components/ui/Pagination.tsx": {
+    "mtime": 1796307753.876562,
+    "ast_hash": "d425b5fad844969f6dddb9c9dbccf7de",
+    "semantic_hash": ""
+  },
+  "lib/employeeList.test.ts": {
+    "mtime": 1796307714.8128679,
+    "ast_hash": "d38263ed6ef6f364bf7677f4613fba92",
+    "semantic_hash": ""
+  },
+  "lib/employeeList.ts": {
+    "mtime": 1796307678.526793,
+    "ast_hash": "449ca2b1492da081883b2f4cd2ef1090",
     "semantic_hash": ""
   }
 }

@@ -1,21 +1,21 @@
 # Graph Report - biometric-server  (2026-12-03)
 
 ## Corpus Check
-- 387 files · ~374,233 words
+- 393 files · ~377,504 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2795 nodes · 6931 edges · 177 communities (165 shown, 12 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 50 edges (avg confidence: 0.77)
+- 2829 nodes · 7020 edges · 189 communities (177 shown, 12 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 52 edges (avg confidence: 0.77)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `75d0f567`
+- Built from commit: `10a0a798`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- protocol-handlers.ts
+- runAsync
 - cx
 - operations/index.ts
 - Btn.tsx
@@ -25,10 +25,10 @@
 - advance.ts
 - HTTP Push Protocol
 - useToast
-- [id]/empleados/page.tsx
+- prisma
 - simulator.ts
 - 3. Elementos clave por tema (todo lo extraído)
-- db.ts
+- syncLogs.ts
 - handshake-probe.ts
 - operations.test.ts
 - prod-colegio.spec.ts
@@ -49,16 +49,16 @@
 - reconcile.test.ts
 - empresas/actions.ts
 - useOperation.ts
-- audit.ts
+- changeUserId.ts
 - QA en vivo — Hito 3 (administración de dominio)
 - 1. Catálogo de entidades del dominio
-- admin/actions.ts
-- admin/page.tsx
-- empleados/[id]/asistencia/page.tsx
+- allow
+- db.ts
+- DaysView.tsx
 - admin/empleados/actions.ts
 - EmployeeTabs.tsx
 - ReportsView.tsx
-- normalize.ts
+- import/plan.ts
 - scope.test.ts
 - corrections.ts
 - horarios/[id]/page.tsx
@@ -68,7 +68,7 @@
 - Reestructura de dominio + sincronización automática de huellas y asistencia
 - dependencies
 - 19 — Estado del proyecto y contexto para retomar
-- allow
+- writeAudit
 - export/reports.ts
 - readPdf.ts
 - scripts
@@ -91,7 +91,7 @@
 - Sin registros reales confirmados (formulario se abrió vacío — footer `+*1/1`)
 - Ventanas: Registro de Asistencia (Dispositivos, Reportes, Grupos, Turnos)
 - import.test.ts
-- horarios/actions.ts
+- employeeList.ts
 - empresas/[id]/asistencia/page.tsx
 - /procesar-reunion
 - Infraestructura
@@ -106,36 +106,38 @@
 - 05-punch-list.md
 - getAccess
 - Caso real: dispositivo mudo (2026-08-05)
-- companyAttendance.ts
+- empresas/[id]/asistencia/export/route.ts
 - manifest.json
 - Toaster.tsx
 - CommandPalette.tsx
 - Preguntas para Grupo ALCO
 - Ventana: Organización (= Empresa Cliente)
-- import/plan.ts
-- DiagnosticoCommandForm.tsx
+- apply.ts
+- closeDb
 - Reunión 3 con Ezequiel — resumen legible
 - device-identity.test.ts
 - Configuración requerida en el dispositivo — en este orden
-- Parte 15 — Casos de personal y petición de ajuste en asistencia
+- usuarios/page.tsx
 - 18 — Perfiles de acceso
 - Cuestionario para Grupo ALCO — lo que Adempiere no responde solo
 - 00-transcripcion-limpia.md
 - employeeDeletion.test.ts
-- importar/page.tsx
+- AdminShell.tsx
 - Ventanas: Importar Registro de Asistencia (batch y por empleado)
 - test-db-setup.ts
 - Plantillas de salida — /procesar-reunion (Grupo ALCO)
 - Detalle
-- usuarios/page.tsx
+- dispositivos/page.tsx
 - graphify reference: extra exports and benchmark
 - Configuración del dispositivo
 - Checklist de implementación
 - Guía: Conexión de Dispositivo Biométrico Real
+- impact.ts
 - prisma/ — schema y migraciones
 - 03-hallazgos.md
 - Panel
-- prisma
+- cedula/route.ts
+- attendanceCorrections.test.ts
 - Glosario de reconocimiento de voz — Grupo ALCO
 - Troubleshooting
 - Requisitos previos
@@ -167,9 +169,10 @@
 - graphify reference: transcribe video and audio
 - extraction-spec.md
 - Nómina (próxima fase)
+- dispositivos/actions.ts
 - Horarios
 - Transversal
-- Requerimientos — Fase 1: Plataforma de Control de Asistencia (Grupo ALCO)
+- 4. Backend
 - Parte 9 — Puestos, departamentos, horarios y turnos
 - Parte 4 — Asistencia: marcaciones, vista por día, correcciones
 - Parte 5 — Galepso y turnos que pasan de la medianoche
@@ -182,17 +185,26 @@
 - Parte 2 — Empresas, grupos y sedes
 - Parte 3 — Empleados y limpieza de usuarios sin empleado en los equipos
 - Equipo → Usuarios
+- names.ts
+- fingerprintQuota.test.ts
 - Transversal
+- app/route.ts
+- AccountFormDialog.tsx
+- test-parse.ts
+- facial-retry.test.ts
+- ingestCache.test.ts
+- dashboard.test.ts
+- search.test.ts
 
 ## God Nodes (most connected - your core abstractions)
 1. `allow()` - 100 edges
 2. `prisma` - 75 edges
 3. `writeAudit()` - 74 edges
 4. `runAsync()` - 63 edges
-5. `useToast()` - 57 edges
-6. `cx()` - 56 edges
+5. `cx()` - 60 edges
+6. `useToast()` - 57 edges
 7. `userErrorMessage()` - 53 edges
-8. `Icon` - 46 edges
+8. `Icon` - 50 edges
 9. `queueCommandForOperation()` - 46 edges
 10. `Btn()` - 44 edges
 
@@ -215,23 +227,23 @@
 - **Block Fragmentation Assembly Flow** — readme_send_cmd_result, readme_block_fragmentation, readme_db_block_buffer, readme_protocol_handlers, readme_db_commands [EXTRACTED 1.00]
 - **Device HTTP Push Request Dispatch** — readme_receive_cmd, readme_send_cmd_result, readme_realtime_glog, readme_realtime_enroll_data, readme_dispatcher [EXTRACTED 1.00]
 
-## Communities (177 total, 12 thin omitted)
+## Communities (189 total, 12 thin omitted)
 
-### Community 0 - "protocol-handlers.ts"
-Cohesion: 0.07
-Nodes (55): dynamic, ensureDbInit(), GET(), POST(), runtime, DEFAULT_PLACEHOLDERS, DeviceIdentity, isPlaceholderDevId() (+47 more)
+### Community 0 - "runAsync"
+Cohesion: 0.10
+Nodes (49): runAsync(), findJsonEnd(), handleBiometricRequest(), logRawTraffic(), FACIAL_ERROR_RETRIES, handleCommandResult(), handleRealtimeEnrollData(), handleRealtimeGlog() (+41 more)
 
 ### Community 1 - "cx"
-Cohesion: 0.13
-Nodes (23): Bucket(), COLORS, dynamic, StyleguidePage(), TYPE_SCALE, OperationResult(), STAGE_TONE, StyleguideDialogDemo() (+15 more)
+Cohesion: 0.12
+Nodes (24): COLORS, dynamic, StyleguidePage(), TYPE_SCALE, OperationResult(), STAGE_TONE, StyleguideDialogDemo(), StyleguideDropzoneDemo() (+16 more)
 
 ### Community 2 - "operations/index.ts"
-Cohesion: 0.09
-Nodes (66): PER_PERSON, slotsToKeep(), employeeByDeviceUserId(), freeSlot(), MAX_FINGERPRINTS, MIN_TEMPLATE_BYTES, patchTemplateUserId(), usedSlots() (+58 more)
+Cohesion: 0.13
+Nodes (51): NOW_MS, serialCorrectionReason, startAddEmployeesBatch(), needsResume(), newChangeUserIdPlan(), resumePlan(), AddEmployeeToDeviceInput, combineWarnings() (+43 more)
 
 ### Community 3 - "Btn.tsx"
-Cohesion: 0.19
-Nodes (18): AttendancePerson, ChangePrivilegeDialog(), OPTIONS, ClearEnrollDialog(), ClearLogsDialog(), DeleteUserDialog(), DeviceSerialDialog(), RenameUserDialog() (+10 more)
+Cohesion: 0.17
+Nodes (21): AttendancePerson, ChangePrivilegeDialog(), OPTIONS, ChangeUserIdDialog(), fmt(), isoDay(), ClearEnrollDialog(), DeleteUserDialog() (+13 more)
 
 ### Community 4 - "worker/index.ts"
 Cohesion: 0.19
@@ -246,8 +258,8 @@ Cohesion: 0.07
 Nodes (28): dom, dom.iterable, esnext, **/*.mts, .next/dev/types/**/*.ts, next-env.d.ts, .next/types/**/*.ts, node_modules (+20 more)
 
 ### Community 7 - "advance.ts"
-Cohesion: 0.08
-Nodes (57): ensureEnrollmentLink(), recordCopyFailures(), recordPropagatedSlot(), AddEmployeeToDeviceParams, AddEmployeeToDevicePlan, advanceAddEmployeeToDevice(), advanceAddEmployeeToDeviceFinishOrElevate(), advanceCaptureFingerprint() (+49 more)
+Cohesion: 0.11
+Nodes (27): usedSlots(), AddEmployeeToDeviceParams, AddEmployeeToDevicePlan, advanceAddEmployeeToDevice(), advanceAddEmployeeToDeviceFinishOrElevate(), advanceAddEmployeeToDevicePushNext(), AdvanceInput, advanceSyncUsers() (+19 more)
 
 ### Community 8 - "HTTP Push Protocol"
 Cohesion: 0.06
@@ -255,11 +267,11 @@ Nodes (53): Next.js Agent Rules, CLAUDE.md AGENTS.md Include, Admin Panel Visual
 
 ### Community 9 - "useToast"
 Cohesion: 0.09
-Nodes (38): assignDeviceAction(), assignDeviceToSite(), assignDeviceToSiteAction(), renameDeviceAction(), AssignScheduleDialog(), BusinessModelFormDialog(), BusinessModelValues, DepartmentFormDialog() (+30 more)
+Nodes (31): queueCommandAction(), AccountFormDialog(), AddAttendanceDialog(), AssignScheduleDialog(), BusinessModelFormDialog(), ChangeMyPasswordDialog(), DeleteEmployeeDialog(), n() (+23 more)
 
-### Community 10 - "[id]/empleados/page.tsx"
-Cohesion: 0.17
-Nodes (27): dynamic, Tab, dynamic, DeviceRow, dynamic, SearchParams, dynamic, dynamic (+19 more)
+### Community 10 - "prisma"
+Cohesion: 0.12
+Nodes (39): dynamic, Tab, dynamic, dynamic, Row, dynamic, dynamic, dynamic (+31 more)
 
 ### Community 11 - "simulator.ts"
 Cohesion: 0.29
@@ -269,9 +281,9 @@ Nodes (11): deviceState, executeCommand(), generateFakeLogs(), generateFakeUserI
 Cohesion: 0.04
 Nodes (45): 10.1 Estado antes de Reunión 3, 10.2 Clasificación de los cambios, 10.3 Ruta crítica revisada, 10.4 Alcance / comercial, 10.5 Decisiones difíciles de revertir (fijar ya), 10. Encaje en el roadmap, 11. Mantenimiento de este doc, 1. Segmentación temática (+37 more)
 
-### Community 13 - "db.ts"
-Cohesion: 0.05
-Nodes (75): getData(), AdminLayout(), dynamic, metadata, allAsync(), closeDb(), g, getAsync() (+67 more)
+### Community 13 - "syncLogs.ts"
+Cohesion: 0.11
+Nodes (36): advanceClearLogs(), AdvanceStep, ClearLogsPlan, countsFromStatus(), DeviceCounts, distinctKeys(), LABEL, MAX_PULLS (+28 more)
 
 ### Community 14 - "handshake-probe.ts"
 Cohesion: 0.27
@@ -294,8 +306,8 @@ Cohesion: 0.29
 Nodes (6): enrollBinary1, enrollBinary2, enrollBody, enrollJson, options, req
 
 ### Community 19 - "access.ts"
-Cohesion: 0.14
-Nodes (19): dynamic, EmpleadoContratosPage(), fmtDate(), EmpleadoEquiposPage(), fmtDate(), EmpresaImportarPage(), EmpresaDetailPage(), EmpresaSedesPage() (+11 more)
+Cohesion: 0.11
+Nodes (21): EmpleadoContratosPage(), fmtDate(), dynamic, EmpleadoInfoPage(), fmtDate(), dynamic, EmpresaDetailPage(), EmpresaSedesPage() (+13 more)
 
 ### Community 20 - "app/layout.tsx"
 Cohesion: 0.33
@@ -319,7 +331,7 @@ Nodes (3): body, options, req
 
 ### Community 28 - "engine.ts"
 Cohesion: 0.12
-Nodes (36): assignScheduleAction(), main(), main(), main(), AbsenceRule, addDays(), assignMarksToDays(), breakOverlap() (+28 more)
+Nodes (31): main(), AbsenceRule, addDays(), assignMarksToDays(), breakOverlap(), computeDay(), DayPlan, DayResult (+23 more)
 
 ### Community 29 - "Catálogo Completo de Comandos - Servidor Biométrico"
 Cohesion: 0.05
@@ -327,23 +339,23 @@ Nodes (42): Cambiar el ID de un usuario en el mismo equipo (2026-11-16), Caso 1:
 
 ### Community 30 - "reconcile.ts"
 Cohesion: 0.08
-Nodes (43): dynamic, EmpleadoInfoPage(), fmtDate(), EmpresaEmpleadosPage(), cedulaDigits(), employeeIdsByCedula(), ingestCachedFingerprints(), ingestUserInfo() (+35 more)
+Nodes (43): EmpleadoEquiposPage(), fmtDate(), EmpresaEmpleadosPage(), cedulaDigits(), copyPlanForDevice(), employeeIdsByCedula(), ingestCachedFingerprints(), ingestUserInfo() (+35 more)
 
 ### Community 31 - "reconcile.test.ts"
 Cohesion: 0.14
 Nodes (14): advance, cfg, currentCommand(), db, emp(), idList(), info(), le() (+6 more)
 
 ### Community 32 - "empresas/actions.ts"
-Cohesion: 0.12
-Nodes (28): ABSENCE_RULES, AbsenceRule, auditView(), buildFields(), checkGroup(), createCompanyAction(), fieldsFromForm(), groupFields() (+20 more)
+Cohesion: 0.11
+Nodes (33): ABSENCE_RULES, AbsenceRule, auditView(), buildFields(), checkGroup(), createCompanyAction(), createGroupAction(), createSiteAction() (+25 more)
 
 ### Community 33 - "useOperation.ts"
-Cohesion: 0.19
-Nodes (13): MultiOpAction, OpAction, useOperationsTracker(), SyncAllButton(), MultiOpAction, OpAction, useMultiOperation(), UseOperationApi (+5 more)
+Cohesion: 0.20
+Nodes (12): OpAction, useOperationsTracker(), SyncAllButton(), MultiOpAction, OpAction, useMultiOperation(), UseOperationApi, UseOperationOptions (+4 more)
 
-### Community 34 - "audit.ts"
-Cohesion: 0.15
-Nodes (11): deleteEmployeeAction(), plain(), deleteEmployee(), DeleteEmployeeResult, employeeDeletionInfo, OpenContract, openEmploymentWhere(), audit (+3 more)
+### Community 34 - "changeUserId.ts"
+Cohesion: 0.08
+Nodes (45): allocateCopies(), FAILURE_BACKOFF_MS, QuotaCandidate, QuotaPerson, QuotaResult, RESERVE_PCT, slotsToKeep(), employeeByDeviceUserId() (+37 more)
 
 ### Community 35 - "QA en vivo — Hito 3 (administración de dominio)"
 Cohesion: 0.05
@@ -353,61 +365,61 @@ Nodes (36): 0. Prerrequisitos (una sola vez), 1. Auth, 2.1 Crear, 2.2 Editar / e
 Cohesion: 0.06
 Nodes (34): 0. Vigente (2026-09-27) — lo que manda sobre el resto de este documento, 1.10 `attendance_log` — marcaje crudo (ya existe), 1.11 `attendance_day` — día procesado, 1.12 `attendance_correction` — corrección auditada, 1.13 `app_user` — usuarios de la plataforma, 1.14 `audit_log` — auditoría de acciones sensibles, 1.15 `export_run` — corrida de exportación, 1.1 `client_company` — empresa cliente (superado — ver §0) (+26 more)
 
-### Community 37 - "admin/actions.ts"
-Cohesion: 0.14
-Nodes (32): afterStart(), cancelOperationAction(), changePrivilegeAction(), changeUserIdAction(), clearEnrollAction(), clearLogsAction(), deleteUserAction(), opError() (+24 more)
+### Community 37 - "allow"
+Cohesion: 0.17
+Nodes (33): afterStart(), cancelOperationAction(), changePrivilegeAction(), changeUserIdAction(), clearEnrollAction(), clearLogsAction(), deleteUserAction(), impactNeed() (+25 more)
 
-### Community 38 - "admin/page.tsx"
-Cohesion: 0.21
-Nodes (12): DispositivosPage(), getData(), norm(), EmpleadosPage(), HorariosPage(), dash(), dynamic, fmtMark() (+4 more)
-
-### Community 39 - "empleados/[id]/asistencia/page.tsx"
+### Community 38 - "db.ts"
 Cohesion: 0.12
-Nodes (22): dynamic, EmpleadoAsistenciaPage(), fmtYmd(), EmployeeOption, ExportFilters, fmtYmd(), recomputeAttendanceAction(), AddAttendanceDialog() (+14 more)
+Nodes (21): getData(), AdminLayout(), dynamic, metadata, allAsync(), g, getAsync(), initDb() (+13 more)
+
+### Community 39 - "DaysView.tsx"
+Cohesion: 0.15
+Nodes (22): dynamic, EmpleadoAsistenciaPage(), fmtYmd(), AttendanceDaysView(), AttendanceViewSwitch(), AttendanceVista, fmtYmd(), STATUSES (+14 more)
 
 ### Community 40 - "admin/empleados/actions.ts"
-Cohesion: 0.16
-Nodes (23): syncEmployeeNowAction(), auditView(), cedulaPhotoFromForm(), createEmployeeAction(), createEmploymentAction(), employmentData(), endEmploymentAction(), optDate() (+15 more)
+Cohesion: 0.12
+Nodes (29): auditView(), cedulaPhotoFromForm(), createEmployeeAction(), createEmploymentAction(), deleteEmployeeAction(), employmentData(), endEmploymentAction(), optDate() (+21 more)
 
 ### Community 41 - "EmployeeTabs.tsx"
-Cohesion: 0.21
-Nodes (10): EmployeeTab, EmployeeTabs(), fmtDate(), MultiOpButton(), DetailHeader(), TabItem, Tabs(), EMPLOYEE_STATUS_TAG (+2 more)
+Cohesion: 0.24
+Nodes (9): CompanyTabs(), EmployeeTab, EmployeeTabs(), fmtDate(), MultiOpButton(), DetailHeader(), TabItem, Tabs() (+1 more)
 
 ### Community 42 - "ReportsView.tsx"
-Cohesion: 0.14
-Nodes (23): AttendanceDaysView(), AttendanceVista, fmtYmd(), STATUSES, AttendanceIncidentsView(), AttendanceSummaryView(), countMin(), fmtDay() (+15 more)
+Cohesion: 0.12
+Nodes (26): AttendanceIncidentsView(), AttendanceSummaryView(), countMin(), fmtDay(), fmtMin(), fmtYmd(), KIND_VARIANT, KINDS (+18 more)
 
-### Community 43 - "normalize.ts"
+### Community 43 - "import/plan.ts"
 Cohesion: 0.14
-Nodes (24): GIVEN_NAMES, key(), NameSplit, nameTokens(), PARTICLES, splitFullName(), cellText(), cleanPersonName() (+16 more)
+Nodes (32): EmployeeValues, EMPLOYEE_STATUS_LABEL, EmployeeStatus, FROM_TEXT, parseEmployeeStatus(), cellText(), cleanPersonName(), cleanText() (+24 more)
 
 ### Community 44 - "scope.test.ts"
 Cohesion: 0.17
 Nodes (6): contract(), created, day(), db, impact, scope
 
 ### Community 45 - "corrections.ts"
-Cohesion: 0.14
-Nodes (28): ActionResult, addAttendanceAction(), addMarkAction(), dayMarksAction(), done(), guarded(), revokeCorrectionAction(), voidMarkAction() (+20 more)
+Cohesion: 0.15
+Nodes (27): ActionResult, addAttendanceAction(), addMarkAction(), dayMarksAction(), done(), guarded(), revokeCorrectionAction(), voidMarkAction() (+19 more)
 
 ### Community 46 - "horarios/[id]/page.tsx"
-Cohesion: 0.16
-Nodes (14): dynamic, DAY_LABELS, dynamic, fmtDate(), fmtWorkdays(), ScheduleDetailPage(), shiftFormValues(), CompanyFormValues (+6 more)
+Cohesion: 0.26
+Nodes (10): DAY_LABELS, dynamic, fmtDate(), fmtWorkdays(), ScheduleDetailPage(), shiftFormValues(), cap(), RecordStatusButton() (+2 more)
 
 ### Community 47 - "fieldStyles.ts"
-Cohesion: 0.12
-Nodes (25): key(), ChangeUserIdDialog(), fmt(), isoDay(), DeleteEmployeeDialog(), n(), DeviceFilters(), DeviceUserFilters() (+17 more)
+Cohesion: 0.13
+Nodes (23): key(), DeviceFilters(), DeviceUserFilters(), EmployeeFiltersDialog(), FILTER_KEYS, ImportEmployeesButton(), ListSearch(), MobileSortSelect() (+15 more)
 
 ### Community 48 - "auditoria/page.tsx"
-Cohesion: 0.15
-Nodes (21): AuditoriaPage(), Changes(), dynamic, fmtWhen(), Subject(), AUDIT_ACTION_LABEL, AUDIT_AREAS, AUDIT_ENTITY_LABEL (+13 more)
+Cohesion: 0.11
+Nodes (25): AuditoriaPage(), Changes(), dynamic, fmtWhen(), Subject(), AUDIT_ACTION_LABEL, AUDIT_AREAS, AUDIT_ENTITY_LABEL (+17 more)
 
 ### Community 49 - "CompanyFormDialog.tsx"
-Cohesion: 0.17
-Nodes (17): extractCedulaAction(), CompanyFormDialog(), DocumentCameraCapture(), downscaleImage(), GUIDE_ASPECT, GuideShape, DocumentField(), EmployeeFormDialog() (+9 more)
+Cohesion: 0.14
+Nodes (19): extractCedulaAction(), CompanyFormDialog(), DocumentCameraCapture(), downscaleImage(), GUIDE_ASPECT, GuideShape, DocumentField(), EmployeeFormDialog() (+11 more)
 
 ### Community 50 - "Reestructura de dominio + sincronización automática de huellas y asistencia"
-Cohesion: 0.07
-Nodes (27): 0. Estado de implementación, 1. Decisiones cerradas, 2. Conflictos con documentos anteriores (plan.md gana), 3.1 Cambios de modelo, 3.2 Backfill (dentro de la misma migración, en orden), 3.3 Por qué `devices.site_id` no puede ser NOT NULL, 3.4 "Empresa con ≥1 sede" en la DB, 3. DB / schema (+19 more)
+Cohesion: 0.10
+Nodes (19): 0. Estado de implementación, 1. Decisiones cerradas, 2. Conflictos con documentos anteriores (plan.md gana), 3.1 Cambios de modelo, 3.2 Backfill (dentro de la misma migración, en orden), 3.3 Por qué `devices.site_id` no puede ser NOT NULL, 3.4 "Empresa con ≥1 sede" en la DB, 3. DB / schema (+11 more)
 
 ### Community 51 - "dependencies"
 Cohesion: 0.07
@@ -417,45 +429,45 @@ Nodes (27): bcryptjs, exceljs, next, dependencies, bcryptjs, exceljs, next, pdf-
 Cohesion: 0.22
 Nodes (8): 19 — Estado del proyecto y contexto para retomar, Comercial (sin cerrar), Cómo se trabaja aquí, Decisiones recientes que conviene recordar, Lo último que se subió a main, Problemas abiertos, Reunión 4 (2026-11-20), Sin verificar contra un equipo real
 
-### Community 53 - "allow"
-Cohesion: 0.13
-Nodes (32): impactNeed(), previewImpactAction(), resolveSyncHoldAction(), syncAllDevicesAction(), syncCompanyAttendanceAction(), trimAllFingerprintsAction(), businessModelData(), businessModelIds() (+24 more)
+### Community 53 - "writeAudit"
+Cohesion: 0.11
+Nodes (33): businessModelData(), businessModelIds(), createBusinessModelAction(), createDepartmentAction(), createPositionAction(), positionData(), setBusinessModelStatusAction(), setDepartmentStatusAction() (+25 more)
 
 ### Community 54 - "export/reports.ts"
-Cohesion: 0.15
-Nodes (29): bad(), GET(), bad(), GET(), DAY_STATUS_LABEL, AttendanceDayRow, companyAttendanceDays(), employeeAttendanceDays() (+21 more)
+Cohesion: 0.16
+Nodes (27): bad(), GET(), bad(), GET(), companyAttendanceDays(), employeeAttendanceDays(), readDays(), compact() (+19 more)
 
 ### Community 55 - "readPdf.ts"
-Cohesion: 0.13
-Nodes (22): normKey(), Catalog, BY_ALIAS, ColumnKey, COLUMNS, MAX_ROWS, RawRow, readGalepsoXlsx() (+14 more)
+Cohesion: 0.14
+Nodes (19): BY_ALIAS, ColumnKey, COLUMNS, MAX_ROWS, RawRow, ReadResult, Anchors, DATE_HEADERS (+11 more)
 
 ### Community 56 - "scripts"
 Cohesion: 0.09
 Nodes (23): scripts, build, create-user, db:generate, db:migrate, db:migrate:deploy, db:studio, dev (+15 more)
 
 ### Community 57 - "CompanyImportPanel.tsx"
-Cohesion: 0.18
-Nodes (14): categoryLabel(), CategoryTable(), Choices, CompanyImportPanel(), effectiveChoice(), fmtDate(), PersonRow(), withChoice() (+6 more)
+Cohesion: 0.19
+Nodes (15): confirmCompanyImportAction(), importCompany(), previewCompanyImportAction(), reopenCompanyImportAction(), categoryLabel(), CategoryTable(), Choices, CompanyImportPanel() (+7 more)
 
 ### Community 58 - "attendance.ts"
-Cohesion: 0.14
-Nodes (11): interruptedYearPlan(), attendancePullDevices(), onDeviceReconnect(), SyncTrigger, advance, companies, db, DEVS (+3 more)
+Cohesion: 0.10
+Nodes (17): DEFAULT_PLACEHOLDERS, DeviceIdentity, isPlaceholderDevId(), placeholderDevIds(), resolveDeviceIdentity(), LOOKS_LIKE_SERIAL, SOFT_TABLES, interruptedYearPlan() (+9 more)
 
 ### Community 59 - "00-index.md"
-Cohesion: 0.27
-Nodes (3): Guías para el personal de ALCO, Reuniones, Índice de documentación
+Cohesion: 0.14
+Nodes (9): Guías para el personal de ALCO, Reuniones, Índice de documentación, Alcance de Fase 1, Contexto del cliente, Explícitamente fuera de Fase 1, Plan de hitos (referencia, ~6 semanas), Requerimientos — Fase 1: Plataforma de Control de Asistencia (Grupo ALCO) (+1 more)
 
 ### Community 60 - "3. Reglas por columna"
 Cohesion: 0.11
 Nodes (18): 1. Qué es, 2.1 Roster de Personal en PDF (el formato real, 2026-09-30), 2.2 Planilla .xlsx, 2. El archivo, 3. Reglas por columna, 4. Vista previa, 5. Decisiones, 6. Código (+10 more)
 
 ### Community 61 - "documentVision.ts"
-Cohesion: 0.17
-Nodes (14): extractRifPhotoAction(), extractCedula(), extractRifPhoto(), callGemini(), CEDULA_SCHEMA, ENDPOINT(), geminiVisionProvider, RIF_SCHEMA (+6 more)
+Cohesion: 0.19
+Nodes (12): extractCedula(), callGemini(), CEDULA_SCHEMA, ENDPOINT(), geminiVisionProvider, RIF_SCHEMA, CedulaExtractedFields, RifPhotoExtractedFields (+4 more)
 
 ### Community 62 - "diagnostico/page.tsx"
-Cohesion: 0.24
-Nodes (10): CategoriasPage(), CuentasPage(), fmtWhen(), CommandRow, DiagnosticoPage(), dynamic, getData(), statusTag() (+2 more)
+Cohesion: 0.21
+Nodes (11): CategoriasPage(), CuentasPage(), fmtWhen(), CommandRow, DiagnosticoPage(), dynamic, getData(), statusTag() (+3 more)
 
 ### Community 63 - "empresas/page.tsx"
 Cohesion: 0.15
@@ -474,12 +486,12 @@ Cohesion: 0.08
 Nodes (24): For /graphify add and --watch, For /graphify query, For the commit hook and native CLAUDE.md integration, For --update and --cluster-only, /graphify, Honesty Rules, Interpreter guard for subcommands, Part A - Structural extraction for code files (+16 more)
 
 ### Community 67 - "service.ts"
-Cohesion: 0.18
-Nodes (23): confirmCompanyImportAction(), deleteCompanyImportAction(), importCompany(), previewCompanyImportAction(), reopenCompanyImportAction(), CategoryOp, DuplicateOp, loadSnapshot() (+15 more)
+Cohesion: 0.23
+Nodes (18): deleteCompanyImportAction(), CategoryOp, DuplicateOp, Overrides, Rejection, readGalepso(), buildView(), computePlan() (+10 more)
 
 ### Community 68 - "time.ts"
-Cohesion: 0.31
-Nodes (8): clockDriftMs(), lastAttempt, maybeAutoSyncClock(), normalizeFkTime(), parseDeviceTime(), tzOffsetMs(), WallParts, wallPartsInTz()
+Cohesion: 0.18
+Nodes (17): PeriodPresets(), main(), main(), isoWeekday(), periodPresets(), clockDriftMs(), lastAttempt, maybeAutoSyncClock() (+9 more)
 
 ### Community 69 - "Arquitectura de software"
 Cohesion: 0.13
@@ -494,8 +506,8 @@ Cohesion: 0.16
 Nodes (10): advance, created, db, lastCommand(), ops, SEED, setup(), step() (+2 more)
 
 ### Community 72 - "cuentas/actions.ts"
-Cohesion: 0.16
-Nodes (21): adminOnly(), changeMyPasswordAction(), createAccountAction(), parseProfile(), profileAudit(), resetPasswordAction(), setAccountStatusAction(), updateAccountAction() (+13 more)
+Cohesion: 0.14
+Nodes (24): adminOnly(), changeMyPasswordAction(), createAccountAction(), parseProfile(), profileAudit(), ProfileInput, resetPasswordAction(), setAccountStatusAction() (+16 more)
 
 ### Community 73 - "Sin registros reales confirmados (formulario se abrió vacío — footer `+*1/1`)"
 Cohesion: 0.14
@@ -509,13 +521,13 @@ Nodes (13): Dispositivos de Asistencia, Grupo de Trabajo (nivel 1), Grupo de Tra
 Cohesion: 0.14
 Nodes (8): companies, db, names, normalize, RosterRow, Row, service, UP
 
-### Community 76 - "horarios/actions.ts"
-Cohesion: 0.15
-Nodes (20): ABSENCE_RULES, createScheduleAction(), nonNegInt(), scheduleData(), shiftData(), ShiftFields, shiftSchedule(), thresholds() (+12 more)
+### Community 76 - "employeeList.ts"
+Cohesion: 0.12
+Nodes (22): EmpleadosPage(), PageSizeSelect(), listHref(), nf, PageLink(), Pagination(), byName(), collator (+14 more)
 
 ### Community 77 - "empresas/[id]/asistencia/page.tsx"
-Cohesion: 0.19
-Nodes (16): DeviceMarcacionesPage(), dynamic, Row, AttendanceViewSwitch(), dynamic, EmpresaAsistenciaPage(), AttendanceExportButton(), download() (+8 more)
+Cohesion: 0.14
+Nodes (28): DeviceMarcacionesPage(), EmployeeOption, ExportFilters, exportPreflightAction(), fmtYmd(), dynamic, EmpresaAsistenciaPage(), AttendanceExportButton() (+20 more)
 
 ### Community 78 - "/procesar-reunion"
 Cohesion: 0.17
@@ -562,28 +574,28 @@ Cohesion: 0.11
 Nodes (17): Cómo conectar un biométrico al sistema, Parte 1 — En el equipo, Parte 2 — En el panel, Parte 3 — Limpiar los usuarios que ya no trabajan, Si el equipo no aparece en Equipos, Si es un facial y aparece con un nombre como `FK_DEV`, Comercial y fases, Empleado → ficha (`app/admin/empleados/[id]`) (+9 more)
 
 ### Community 89 - "getAccess"
-Cohesion: 0.35
-Nodes (9): GET(), GET(), getAccess, scopedDevIds(), getOperation(), listActiveOperations(), listRecentOperations(), listTrackedOperations() (+1 more)
+Cohesion: 0.25
+Nodes (11): GET(), GET(), GET(), accessFor(), getAccess, scopedDevIds(), getOperation(), listActiveOperations() (+3 more)
 
 ### Community 90 - "Caso real: dispositivo mudo (2026-08-05)"
 Cohesion: 0.18
 Nodes (11): Caso real: dispositivo mudo (2026-08-05), El equipo, El síntoma, Formato real del body, Herramientas de diagnóstico disponibles, Las respuestas del servidor también van framed, Lo que quedó DESCARTADO (con evidencia, no por suposición), Lo que se intentó sin éxito (+3 more)
 
-### Community 91 - "companyAttendance.ts"
-Cohesion: 0.09
-Nodes (30): bad(), GET(), parseAssign(), attendanceQuery(), attendanceRows(), AttendanceViewRow, companyAttendance(), CompanyAttendanceFilters (+22 more)
+### Community 91 - "empresas/[id]/asistencia/export/route.ts"
+Cohesion: 0.24
+Nodes (13): bad(), GET(), parseAssign(), companyAttendance(), DeviceUserAssignment, buildGalepsoXlsx(), FOOTER_BRAND, galepsoFileName() (+5 more)
 
 ### Community 92 - "manifest.json"
 Cohesion: 0.18
 Nodes (10): background_color, description, display, icons, lang, name, scope, short_name (+2 more)
 
 ### Community 93 - "Toaster.tsx"
-Cohesion: 0.11
-Nodes (23): ProfileInput, AccountFormDialog(), AccountValues, AccessCompany, AccountProfile, AccountProfileFields(), ADMIN_ITEMS, AdminShell() (+15 more)
+Cohesion: 0.15
+Nodes (17): BusinessModelValues, DepartmentValues, PositionValues, DAYS, TimeField, Times, SiteFormValues, KIND_CLASS (+9 more)
 
 ### Community 94 - "CommandPalette.tsx"
-Cohesion: 0.10
-Nodes (21): GET(), CommandPalette(), Highlight(), KIND, loadRecents(), norm(), ORDER, saveRecent() (+13 more)
+Cohesion: 0.14
+Nodes (16): CommandPalette(), Highlight(), KIND, loadRecents(), norm(), ORDER, saveRecent(), globalSearch() (+8 more)
 
 ### Community 95 - "Preguntas para Grupo ALCO"
 Cohesion: 0.20
@@ -593,13 +605,13 @@ Nodes (9): A. Empresas y grupos, B. Empleados, C. Huellas y dispositivos, D. Cat
 Cohesion: 0.20
 Nodes (9): Campos observados (registro: FARMALYDO, C.A.), Estructura observada, ⚠️ Nota de alcance: admin/super-usuario por empresa — posible conflicto contractual, Pendiente para completar esta vista, Preguntas abiertas (→ `cuestionario-alco.md`), Sección "General", Sección "Talento Humano (Venezuela)" — mayormente fuera de alcance de Fase 1, Tab 2: "Información de Empresa" (+1 more)
 
-### Community 97 - "import/plan.ts"
-Cohesion: 0.15
-Nodes (18): EmployeeValues, EMPLOYEE_STATUS_LABEL, EmployeeStatus, FROM_TEXT, parseEmployeeStatus(), applyPlan(), ApplyResult, Log (+10 more)
+### Community 97 - "apply.ts"
+Cohesion: 0.29
+Nodes (8): applyPlan(), ApplyResult, Log, resolveIds(), BIRTH_FIELD, STATUS_FIELD, ymdToDate(), CompanyImportPlan
 
-### Community 98 - "DiagnosticoCommandForm.tsx"
-Cohesion: 0.32
-Nodes (6): queueCommandAction(), QueueCommandState, DiagnosticoCommandForm(), INITIAL_STATE, COMMAND_TEMPLATES, CommandCode
+### Community 98 - "closeDb"
+Cohesion: 0.22
+Nodes (11): closeDb(), CHILD_TABLES, isTestDevice(), main(), TEST_PATTERNS, main(), clear(), ioTime() (+3 more)
 
 ### Community 99 - "Reunión 3 con Ezequiel — resumen legible"
 Cohesion: 0.33
@@ -613,9 +625,9 @@ Nodes (9): body(), db, DEVS, handlers, identity, { NextRequest }, ops, poll() (+
 Cohesion: 0.22
 Nodes (8): 1. `Net Mode` → `Internet` (no `Local`), 2. IP y puerto del servidor, 3. Sincronizar reloj (`SET_TIME`), 4. Campo "ID del equipo" (`Comm Set → ID del equipo`) — estandarizado, no crítico, Conectividad del dispositivo en producción, Configuración requerida en el dispositivo — en este orden, Herramientas de diagnóstico disponibles, Modelo de conexión — corregido
 
-### Community 102 - "Parte 15 — Casos de personal y petición de ajuste en asistencia"
-Cohesion: 0.50
-Nodes (4): Parte 15 — Casos de personal y petición de ajuste en asistencia, S66 — Homónimos y empleado en la nómina de otra empresa del mismo dueño · [TRANSVERSAL], S67 — Búsqueda de asistencia por trabajador · [PANEL], S68 — Cierre: pendiente hablar de las propuestas · [COMERCIAL]
+### Community 102 - "usuarios/page.tsx"
+Cohesion: 0.24
+Nodes (9): Bucket(), DeviceUsersPage(), dynamic, norm(), UserRow, ChangeUserIdCandidate, OpButton(), desiredFingerprintIdsMany() (+1 more)
 
 ### Community 103 - "18 — Perfiles de acceso"
 Cohesion: 0.22
@@ -626,16 +638,16 @@ Cohesion: 0.22
 Nodes (8): 1. Empresas cliente, 2. Empleados, 3. Vínculo con el biométrico, 4. Categorización, 5. Horarios y asistencia, 6. Reportes y export a nómina, 7. Usuarios de la plataforma (los 4 de ALCO), Cuestionario para Grupo ALCO — lo que Adempiere no responde solo
 
 ### Community 105 - "00-transcripcion-limpia.md"
-Cohesion: 0.25
-Nodes (7): Correcciones de reconocimiento aplicadas, Fuentes, Parte 10 — Constancias de trabajo, Parte 6 — Carga de horarios y migración, S23 — Pedido: subir los horarios que manda el cliente desde Excel (no PDF) · [PANEL] / [NÓMINA], S44 — Pedido: formato de constancia de trabajo generado por el sistema con el salario de nómina · [NÓMINA] / [COMERCIAL], Transcripción limpia — Reunión 4 con Ezequiel (Grupo ALCO)
+Cohesion: 0.17
+Nodes (11): Correcciones de reconocimiento aplicadas, Fuentes, Parte 10 — Constancias de trabajo, Parte 15 — Casos de personal y petición de ajuste en asistencia, Parte 6 — Carga de horarios y migración, S23 — Pedido: subir los horarios que manda el cliente desde Excel (no PDF) · [PANEL] / [NÓMINA], S44 — Pedido: formato de constancia de trabajo generado por el sistema con el salario de nómina · [NÓMINA] / [COMERCIAL], S66 — Homónimos y empleado en la nómina de otra empresa del mismo dueño · [TRANSVERSAL] (+3 more)
 
 ### Community 106 - "employeeDeletion.test.ts"
 Cohesion: 0.22
 Nodes (5): access, created, db, del, SEED
 
-### Community 107 - "importar/page.tsx"
-Cohesion: 0.15
-Nodes (16): dynamic, STATUS, Summary, DeleteButton(), CMD_LABEL, Entry, OperationsTrackerProvider(), RESULT_TONE (+8 more)
+### Community 107 - "AdminShell.tsx"
+Cohesion: 0.10
+Nodes (23): dynamic, EmpresaImportarPage(), STATUS, Summary, ADMIN_ITEMS, AdminShell(), isNavActive(), NAV_ITEMS (+15 more)
 
 ### Community 108 - "Ventanas: Importar Registro de Asistencia (batch y por empleado)"
 Cohesion: 0.25
@@ -653,9 +665,9 @@ Nodes (6): §00 — `00-transcripcion-limpia.md`, §02 — `02-resumen.md`, §03
 Cohesion: 0.17
 Nodes (11): Detalle, Implicaciones de modelo de datos — Reunión 4, M-01 · Historial de salarios (fase de nómina), M-02 · Importar el historial de salarios, M-03 · Reglas del día laboral, M-04 · Horario día por día, M-05 · Filtro por trabajador, M-06 · Marcó en otra sede (+3 more)
 
-### Community 113 - "usuarios/page.tsx"
-Cohesion: 0.05
-Nodes (49): DeviceDetail, DeviceDetailPage(), dynamic, fmtDate(), fmtDateTime(), DeviceUsersPage(), dynamic, norm() (+41 more)
+### Community 113 - "dispositivos/page.tsx"
+Cohesion: 0.11
+Nodes (33): DeviceDetail, DeviceDetailPage(), dynamic, fmtDate(), fmtDateTime(), getData(), DeviceRow, DispositivosPage() (+25 more)
 
 ### Community 114 - "graphify reference: extra exports and benchmark"
 Cohesion: 0.22
@@ -673,6 +685,10 @@ Nodes (6): Antes de conectar, Checklist de implementación, Conectar dispositivo
 Cohesion: 0.33
 Nodes (6): Contacto y ayuda, 📋 Contenido, Flujo típico de sincronización, Flujo típico de una marcación, Guía: Conexión de Dispositivo Biométrico Real, Recursos adicionales
 
+### Community 118 - "impact.ts"
+Cohesion: 0.29
+Nodes (9): applyChange(), ImpactResult, loadWorld(), previewImpact(), scopeByEmployee(), ScopeChange, scopeCompanies(), World (+1 more)
+
 ### Community 119 - "prisma/ — schema y migraciones"
 Cohesion: 0.33
 Nodes (5): Agregar SQL que Prisma no expresa (CHECK, triggers, unique parcial), Comandos habituales, Levantar la base localmente, Notas de diseño (no cambiar sin leer `docs/02-architecture.md`), prisma/ — schema y migraciones
@@ -685,9 +701,13 @@ Nodes (9): De qué se trató, Lo que queda pendiente, Lo que se decidió, Los te
 Cohesion: 0.18
 Nodes (11): Cuentas, Empleado → ficha, Empresa → Puestos y departamentos, Empresas y sedes, [H-09] Descargar la asistencia desde la ficha del empleado, [H-10] ¿Todos los empleados quedan en todos los equipos?, [H-11] Alta de empleado por foto de la cédula; contrato con empresa y fecha como únicos obligatorios, [H-19] Duplicados por género (profesor/profesora) se unen al importar (+3 more)
 
-### Community 122 - "prisma"
+### Community 122 - "cedula/route.ts"
+Cohesion: 0.46
+Nodes (4): GET(), GET(), GET(), sniffImageMime()
+
+### Community 123 - "attendanceCorrections.test.ts"
 Cohesion: 0.20
-Nodes (10): GET(), GET(), GET(), prisma, sniffImageMime(), clear(), ioTime(), main() (+2 more)
+Nodes (6): { companyAttendance }, corrections, created, db, engine, SEED
 
 ### Community 124 - "Glosario de reconocimiento de voz — Grupo ALCO"
 Cohesion: 0.40
@@ -777,6 +797,10 @@ Nodes (3): For --cluster-only, For --update (incremental re-extraction), graphif
 Cohesion: 0.22
 Nodes (9): [H-34] La asistencia debe alimentar la nómina sin pasar datos a mano, [H-35] Historial de salarios de la persona en todas las empresas del grupo, [H-36] Migrar el histórico de salarios desde Excel o PDF, [H-37] Traslados entre empresas del grupo: el cambio se aplica a inicio de mes, [H-38] Constancias de trabajo generadas con el salario, [H-39] Sueldo fijo "todo incluido": ticket y transporte calculados al revés, [H-40] Nómina paralela en una misma sede, [H-41] Por qué hay que automatizar: Excel, Galepso y el tope por analista (+1 more)
 
+### Community 163 - "dispositivos/actions.ts"
+Cohesion: 0.31
+Nodes (7): assignDeviceAction(), assignDeviceToSite(), assignDeviceToSiteAction(), renameDeviceAction(), deviceReachable(), onDeviceReconnect(), startReconcileDevice()
+
 ### Community 164 - "Horarios"
 Cohesion: 0.25
 Nodes (8): [H-12] Turnos que pasan de la medianoche sin horario cargado: dónde termina el día, [H-13] Cargar los horarios desde el Excel o la foto que manda el cliente, [H-14] Muestras de los formatos de horario que mandan las empresas, [H-15] Tolerancias y regla de ausencia, [H-16] Varios turnos en un horario, asignado en el contrato, [H-17] Descanso y almuerzo: opcional, con tolerancia distinta por empresa, [H-18] "Entrada y salida variable" no se entiende, Horarios
@@ -785,9 +809,9 @@ Nodes (8): [H-12] Turnos que pasan de la medianoche sin horario cargado: dónde 
 Cohesion: 0.25
 Nodes (8): Asistencia y horarios, Contradicciones con decisiones previas, Empresas y nómina, Equipos, Orden sugerido para trabajar, Pendientes internos del equipo (no son para Ezequiel), Preguntas para Ezequiel, Transversal
 
-### Community 166 - "Requerimientos — Fase 1: Plataforma de Control de Asistencia (Grupo ALCO)"
-Cohesion: 0.29
-Nodes (6): Alcance de Fase 1, Contexto del cliente, Explícitamente fuera de Fase 1, Plan de hitos (referencia, ~6 semanas), Requerimientos — Fase 1: Plataforma de Control de Asistencia (Grupo ALCO), Supuestos contractuales relevantes para el desarrollo
+### Community 166 - "4. Backend"
+Cohesion: 0.25
+Nodes (8): 4.1 Función de alcance (`lib/scope.ts`, nueva), 4.2 Reconciliador de huellas: estado deseado vs. estado real, por dispositivo, 4.3 Qué dispara una corrida, 4.4 Dedupe de huellas, 4.5 Salvaguardas del borrado (R8), 4.6 Asistencia (R11), 4.7 Cambios puntuales de código, 4. Backend
 
 ### Community 167 - "Parte 9 — Puestos, departamentos, horarios y turnos"
 Cohesion: 0.29
@@ -837,29 +861,65 @@ Nodes (5): Parte 3 — Empleados y limpieza de usuarios sin empleado en los equi
 Cohesion: 0.40
 Nodes (5): Equipo → Usuarios, [H-21] Buscador en la lista de usuarios del equipo, [H-22] Borrar a mano los usuarios sin empleado, con confirmación, [H-23] El sistema solo borra solo a quienes son empleados registrados, [H-24] Usuario enrolado con un ID mal tecleado (el caso del "2")
 
+### Community 179 - "names.ts"
+Cohesion: 0.43
+Nodes (6): GIVEN_NAMES, key(), NameSplit, nameTokens(), PARTICLES, splitFullName()
+
+### Community 180 - "fingerprintQuota.test.ts"
+Cohesion: 0.29
+Nodes (5): db, devs, employees, fpLib, q
+
 ### Community 181 - "Transversal"
 Cohesion: 0.50
 Nodes (4): Cobertura, [H-44] "Te adaptas a mí": el sistema absorbe los formatos de cada cliente, [H-45] Una persona con asistencia en una empresa y nómina en otra; homónimos, Transversal
 
+### Community 182 - "app/route.ts"
+Cohesion: 0.47
+Nodes (5): dynamic, ensureDbInit(), GET(), POST(), runtime
+
+### Community 183 - "AccountFormDialog.tsx"
+Cohesion: 0.60
+Nodes (4): AccountValues, AccessCompany, AccountProfile, AccountProfileFields()
+
+### Community 184 - "test-parse.ts"
+Cohesion: 0.33
+Nodes (5): enrollBinary1, enrollBinary2, enrollBody, enrollJson, result
+
+### Community 185 - "facial-retry.test.ts"
+Cohesion: 0.33
+Nodes (4): db, handlers, { NextRequest }, queue
+
+### Community 186 - "ingestCache.test.ts"
+Cohesion: 0.33
+Nodes (4): db, employees, fp, SEED
+
+### Community 187 - "dashboard.test.ts"
+Cohesion: 0.40
+Nodes (4): created, { dashboard }, db, SEED
+
+### Community 188 - "search.test.ts"
+Cohesion: 0.40
+Nodes (4): created, db, DIGITS, search
+
 ## Knowledge Gaps
-- **1119 isolated node(s):** `{ prisma }`, `access`, `created`, `ROOT`, `OPEN` (+1114 more)
+- **1130 isolated node(s):** `{ prisma }`, `access`, `created`, `ROOT`, `OPEN` (+1125 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `prisma` connect `prisma` to `protocol-handlers.ts`, `operations/index.ts`, `worker/index.ts`, `advance.ts`, `useToast`, `[id]/empleados/page.tsx`, `db.ts`, `access.ts`, `engine.ts`, `reconcile.ts`, `empresas/actions.ts`, `audit.ts`, `admin/actions.ts`, `admin/empleados/actions.ts`, `EmployeeTabs.tsx`, `ReportsView.tsx`, `corrections.ts`, `horarios/[id]/page.tsx`, `fieldStyles.ts`, `auditoria/page.tsx`, `allow`, `export/reports.ts`, `attendance.ts`, `empresas/page.tsx`, `service.ts`, `cuentas/actions.ts`, `horarios/actions.ts`, `empresas/[id]/asistencia/page.tsx`, `companyAttendance.ts`, `import/plan.ts`, `importar/page.tsx`, `usuarios/page.tsx`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
-- **Why does `writeAudit()` connect `allow` to `empresas/actions.ts`, `audit.ts`, `service.ts`, `operations/index.ts`, `admin/actions.ts`, `empleados/[id]/asistencia/page.tsx`, `cuentas/actions.ts`, `useToast`, `admin/empleados/actions.ts`, `horarios/actions.ts`, `corrections.ts`, `db.ts`, `export/reports.ts`, `companyAttendance.ts`, `engine.ts`, `reconcile.ts`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
-- **Why does `allow()` connect `allow` to `empresas/actions.ts`, `DiagnosticoCommandForm.tsx`, `audit.ts`, `service.ts`, `admin/actions.ts`, `admin/page.tsx`, `empleados/[id]/asistencia/page.tsx`, `admin/empleados/actions.ts`, `useToast`, `horarios/actions.ts`, `corrections.ts`, `CompanyFormDialog.tsx`, `access.ts`, `export/reports.ts`, `prisma`, `companyAttendance.ts`, `engine.ts`, `documentVision.ts`?**
+- **Why does `prisma` connect `prisma` to `operations/index.ts`, `worker/index.ts`, `advance.ts`, `useToast`, `access.ts`, `engine.ts`, `reconcile.ts`, `empresas/actions.ts`, `changeUserId.ts`, `dispositivos/actions.ts`, `allow`, `db.ts`, `DaysView.tsx`, `admin/empleados/actions.ts`, `EmployeeTabs.tsx`, `import/plan.ts`, `corrections.ts`, `horarios/[id]/page.tsx`, `auditoria/page.tsx`, `writeAudit`, `export/reports.ts`, `attendance.ts`, `empresas/page.tsx`, `service.ts`, `time.ts`, `cuentas/actions.ts`, `empresas/[id]/asistencia/page.tsx`, `empresas/[id]/asistencia/export/route.ts`, `apply.ts`, `closeDb`, `usuarios/page.tsx`, `AdminShell.tsx`, `dispositivos/page.tsx`, `impact.ts`, `cedula/route.ts`?**
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
+- **Why does `writeAudit()` connect `writeAudit` to `empresas/actions.ts`, `changeUserId.ts`, `dispositivos/actions.ts`, `service.ts`, `allow`, `cuentas/actions.ts`, `admin/empleados/actions.ts`, `empresas/[id]/asistencia/page.tsx`, `corrections.ts`, `export/reports.ts`, `empresas/[id]/asistencia/export/route.ts`, `engine.ts`, `reconcile.ts`?**
   _High betweenness centrality (0.010) - this node is a cross-community bridge._
+- **Why does `allow()` connect `allow` to `empresas/actions.ts`, `dispositivos/actions.ts`, `service.ts`, `admin/empleados/actions.ts`, `useToast`, `corrections.ts`, `empresas/[id]/asistencia/page.tsx`, `CompanyFormDialog.tsx`, `dispositivos/page.tsx`, `access.ts`, `writeAudit`, `export/reports.ts`, `CompanyImportPanel.tsx`, `cedula/route.ts`, `empresas/[id]/asistencia/export/route.ts`?**
+  _High betweenness centrality (0.007) - this node is a cross-community bridge._
 - **What connects `{ prisma }`, `access`, `created` to the rest of the system?**
-  _1119 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `protocol-handlers.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06666666666666667 - nodes in this community are weakly interconnected._
+  _1130 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `runAsync` be split into smaller, more focused modules?**
+  _Cohesion score 0.09966329966329966 - nodes in this community are weakly interconnected._
 - **Should `cx` be split into smaller, more focused modules?**
-  _Cohesion score 0.12903225806451613 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.125 - nodes in this community are weakly interconnected._
 - **Should `operations/index.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.09207161125319693 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.12508735150244585 - nodes in this community are weakly interconnected._

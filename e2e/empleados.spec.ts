@@ -23,14 +23,12 @@ test.describe("Empleados — registro y búsqueda", () => {
     // Aparece en la tabla sin filtrar.
     await expect(page.locator("tr", { hasText: lastName })).toBeVisible();
 
-    // Y el filtro de búsqueda por documento la encuentra (se guarda como
-    // "V-12345678", con guion — lib/documento.ts `joinDoc`). Los filtros
-    // viven ahora dentro del diálogo "Filtros" (ícono de embudo), filtran en
-    // vivo por URL (sin botón "Filtrar" que apretar).
-    await page.getByRole("button", { name: "Filtros" }).click();
-    await dialog.getByLabel("Buscar").fill(`V-${suffix}`);
+    // Y el buscador sobre la lista la encuentra por documento (se guarda como
+    // "V-12345678", con guion — lib/documento.ts `joinDoc`). Filtra en vivo por
+    // URL, sin botón que apretar.
+    await page.getByLabel("Buscar empleados").fill(`V-${suffix}`);
     await expect(page).toHaveURL(/[?&]q=V-/);
-    await dialog.getByRole("button", { name: "Cerrar" }).click();
+    await expect(page.getByText(/1\s+persona coincide/)).toBeVisible();
     await expect(page.locator("tr", { hasText: lastName })).toBeVisible();
     await expect(page.locator("tr", { hasText: lastName })).toContainText(`V-${suffix}`);
 
@@ -52,6 +50,43 @@ test.describe("Empleados — registro y búsqueda", () => {
     await expect(page).toHaveURL(/\/admin\/empleados$/);
     await page.goto(`/admin/empleados?q=${encodeURIComponent(`V-${suffix}`)}`);
     await expect(page.locator("tr", { hasText: lastName })).toHaveCount(0);
+  });
+
+  test("ordena por columna y pagina de 50 en 50", async ({ page }) => {
+    await page.goto("/admin/empleados");
+    const total = Number(
+      ((await page.locator("p", { hasText: /personas?$/ }).first().locator("span").first().textContent()) ?? "0").replace(/\D/g, "")
+    );
+    const rows = page.locator("tbody tr");
+    await expect(rows).toHaveCount(Math.min(total, 50));
+
+    // Clic en "Documento": ascendente; otro clic: descendente.
+    const docHeader = page.getByRole("columnheader", { name: /Documento/ });
+    await docHeader.getByRole("link").click();
+    await expect(page).toHaveURL(/orden=documento/);
+    await expect(docHeader).toHaveAttribute("aria-sort", "ascending");
+    const firstAsc = await rows.first().locator("td").nth(1).textContent();
+    await docHeader.getByRole("link").click();
+    await expect(page).toHaveURL(/dir=desc/);
+    await expect(docHeader).toHaveAttribute("aria-sort", "descending");
+    await expect(rows.first().locator("td").nth(1)).not.toHaveText(firstAsc ?? "");
+
+    if (total > 50) {
+      const nav = page.getByRole("navigation", { name: "Paginación" });
+      await expect(nav).toContainText(`1–50 de`);
+      await nav.getByRole("link", { name: "Página siguiente" }).click();
+      await expect(page).toHaveURL(/pagina=2/);
+      // El orden se conserva al cambiar de página.
+      await expect(page).toHaveURL(/orden=documento/);
+      await expect(nav).toContainText(`51–`);
+
+      // Cambiar el tamaño vuelve a la primera página.
+      await nav.getByRole("combobox").selectOption("25");
+      await expect(page).toHaveURL(/por=25/);
+      await expect(page).not.toHaveURL(/pagina=/);
+      await expect(rows).toHaveCount(25);
+    }
+    await page.screenshot({ path: test.info().outputPath("empleados-orden-paginacion.png"), fullPage: true });
   });
 
   test("con contrato vigente no se puede eliminar", async ({ page }) => {

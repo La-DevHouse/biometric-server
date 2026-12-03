@@ -12,7 +12,12 @@ import { startNavigationProgress } from "@/components/admin/NavigationProgress";
  * Los filtros de Empleados desordenaban la barra superior — se agrupan
  * en el ícono de embudo estándar (components/ui/FiltersDialog), en vez de
  * una fila de <select> sueltos. Controlado por URL, no un <form method=get>.
+ * El buscador por nombre o cédula no va aquí: está a la vista sobre la lista
+ * (ListSearch). Cambiar un filtro vuelve a la primera página; limpiarlos
+ * conserva la búsqueda, el orden y el tamaño de página.
  */
+const FILTER_KEYS = ["grupo", "empresa", "estado", "estatus"] as const;
+
 export function EmployeeFiltersDialog({
   groups,
   companies,
@@ -25,12 +30,11 @@ export function EmployeeFiltersDialog({
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
-  const q = searchParams.get("q") ?? "";
   const grupo = searchParams.get("grupo") ?? "";
   const empresa = searchParams.get("empresa") ?? "";
   const estado = searchParams.get("estado") ?? "";
   const estatus = searchParams.get("estatus") ?? "";
-  const activeCount = [q, grupo, empresa, estado, estatus].filter(Boolean).length;
+  const activeCount = [grupo, empresa, estado, estatus].filter(Boolean).length;
 
   function update(patch: Record<string, string>) {
     const params = new URLSearchParams(searchParams.toString());
@@ -38,6 +42,7 @@ export function EmployeeFiltersDialog({
       if (value) params.set(key, value);
       else params.delete(key);
     }
+    params.delete("pagina");
     startNavigationProgress(`${pathname}?${params.toString()}`);
     startTransition(() => {
       router.push(`${pathname}?${params.toString()}`);
@@ -45,20 +50,10 @@ export function EmployeeFiltersDialog({
   }
 
   return (
-    <FiltersDialog activeCount={activeCount} onClear={() => {
-        startNavigationProgress(pathname);
-        startTransition(() => router.push(pathname));
-      }}>
-      <label className={LABEL}>
-        Buscar
-        <input
-          className={INPUT_CLASS}
-          defaultValue={q}
-          placeholder="nombre o documento"
-          disabled={isPending}
-          onChange={(e) => update({ q: e.target.value })}
-        />
-      </label>
+    <FiltersDialog
+      activeCount={activeCount}
+      onClear={() => update(Object.fromEntries(FILTER_KEYS.map((k) => [k, ""])))}
+    >
       <label className={LABEL}>
         Grupo
         <select
