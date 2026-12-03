@@ -31,6 +31,9 @@ export interface CompanyAttendanceRow {
   national_id: string;
   site_id: number;
   site_name: string;
+  /** Empresa de la sede donde se marcó: si no es la consultada, se marcó en otra empresa del grupo (Reunión 4, H-03). */
+  site_company_id: number;
+  site_company_name: string;
   device_name: string;
   /** Marcación agregada a mano (attendance_correction add_mark); su id es el de la corrección, en negativo. */
   manual: boolean;
@@ -42,6 +45,8 @@ export interface CompanyAttendanceFilters {
   /** "YYYY-MM-DD", inclusive. */
   to?: string;
   siteId?: number | null;
+  /** Solo las marcaciones de esta persona (Reunión 4, H-01). */
+  employeeId?: number | null;
   /** Sin límite si se omite (el export necesita todo). */
   limit?: number;
   order?: "asc" | "desc";
@@ -176,7 +181,7 @@ async function attendanceQuery(companyId: number, f: CompanyAttendanceFilters) {
      ), marks AS (
        SELECT al.id, al.io_time, al.user_id, al.dev_id,
               COALESCE(al.employee_id, a.employee_id, e.id) AS employee_id,
-              s.id AS site_id, s.name AS site_name,
+              s.id AS site_id, s.name AS site_name, s.company_id AS site_company_id,
               COALESCE(NULLIF(d.name, ''), d.dev_id) AS device_name, FALSE AS manual
          FROM attendance_logs al
          JOIN devices d ON d.dev_id = al.dev_id
@@ -191,7 +196,7 @@ async function attendanceQuery(companyId: number, f: CompanyAttendanceFilters) {
                  WHERE v.kind = 'void_mark' AND v.revoked_at IS NULL AND v.attendance_log_id = al.id)
        UNION ALL
        SELECT -al.id, al.io_time, regexp_replace(p.national_id, '\\D', '', 'g'), '', em.employee_id,
-              s.id, s.name, '${MANUAL_MARK_DEVICE}', TRUE
+              s.id, s.name, s.company_id, '${MANUAL_MARK_DEVICE}', TRUE
          FROM attendance_correction al
          JOIN employment em ON em.id = al.employment_id
          JOIN employee p ON p.id = em.employee_id
@@ -202,7 +207,7 @@ async function attendanceQuery(companyId: number, f: CompanyAttendanceFilters) {
       (SELECT DISTINCT ON (m.id)
               m.id, m.io_time, m.user_id, m.employee_id,
               p.first_name, p.last_name, p.national_id,
-              m.site_id, m.site_name, m.device_name, m.dev_id, NULL::text AS device_user_name, m.manual
+              m.site_id, m.site_name, m.site_company_id, m.device_name, m.dev_id, NULL::text AS device_user_name, m.manual
          FROM marks m
          JOIN employee p ON p.id = m.employee_id
         WHERE EXISTS (
@@ -217,7 +222,7 @@ async function attendanceQuery(companyId: number, f: CompanyAttendanceFilters) {
          f.withUnmatched
            ? `UNION ALL
       (SELECT m.id, m.io_time, m.user_id, NULL::int, NULL::text, NULL::text, NULL::text,
-              m.site_id, m.site_name, m.device_name, m.dev_id, u.user_name, m.manual
+              m.site_id, m.site_name, m.site_company_id, m.device_name, m.dev_id, u.user_name, m.manual
          FROM marks m
          LEFT JOIN users u ON u.dev_id = m.dev_id AND u.user_id = m.user_id
         WHERE m.employee_id IS NULL)`
@@ -234,7 +239,9 @@ async function attendanceQuery(companyId: number, f: CompanyAttendanceFilters) {
        SELECT j.*, (j.since_prev IS NULL OR j.since_prev >= make_interval(secs => ?)) AS kept
          FROM judged j
      )`;
-  return { sql, args };
+  // Una persona (H-01): se filtra al final, después de las repetidas, que ya van por persona.
+  const person = f.employeeId != null ? { sql: " AND employee_id = ?", args: [f.employeeId] } : { sql: "", args: [] };
+  return { sql, args, person };
 }
 
 async function attendanceRows<T>(companyId: number, f: CompanyAttendanceFilters): Promise<T[]> {
@@ -244,13 +251,14 @@ async function attendanceRows<T>(companyId: number, f: CompanyAttendanceFilters)
   const limit = f.limit != null ? `LIMIT ${Math.max(0, Math.floor(f.limit))}` : "";
   return allAsync<T>(
     `${q.sql}
-     SELECT id, io_time, user_id, employee_id, first_name, last_name, national_id, site_id, site_name, device_name,
-            dev_id, device_user_name, manual
-       FROM flagged
-      WHERE kept
-      ORDER BY io_time ${order}, id ${order}
+     SELECT f.id, f.io_time, f.user_id, f.employee_id, f.first_name, f.last_name, f.national_id, f.site_id, f.site_name,
+            f.site_company_id, c.name AS site_company_name, f.device_name, f.dev_id, f.device_user_name, f.manual
+       FROM flagged f
+       JOIN client_company c ON c.id = f.site_company_id
+      WHERE f.kept${q.person.sql.replace("employee_id", "f.employee_id")}
+      ORDER BY f.io_time ${order}, f.id ${order}
       ${limit}`,
-    q.args
+    [...q.args, ...q.person.args]
   );
 }
 
@@ -268,8 +276,21 @@ export async function companyAttendanceView(companyId: number, f: CompanyAttenda
 export async function companyAttendanceHiddenCount(companyId: number, f: CompanyAttendanceFilters = {}): Promise<number> {
   const q = await attendanceQuery(companyId, f);
   if (!q) return 0;
-  const row = await allAsync<{ n: number }>(`${q.sql} SELECT COUNT(*)::int AS n FROM flagged WHERE NOT kept`, q.args);
+  const row = await allAsync<{ n: number }>(`${q.sql} SELECT COUNT(*)::int AS n FROM flagged WHERE NOT kept${q.person.sql}`, [
+    ...q.args,
+    ...q.person.args,
+  ]);
   return Number(row[0]?.n ?? 0);
+}
+
+/** Personas con algún contrato en la empresa (vigente o no), para elegir a quién filtrar o asignar. */
+export async function companyAttendancePeople(companyId: number) {
+  const people = await prisma.employee.findMany({
+    where: { employments: { some: { company_id: companyId } } },
+    select: { id: true, first_name: true, last_name: true, national_id: true },
+    orderBy: [{ last_name: "asc" }, { first_name: "asc" }],
+  });
+  return people.map((p) => ({ value: String(p.id), label: `${p.last_name}, ${p.first_name}`, hint: p.national_id }));
 }
 
 export interface UnmatchedDeviceUser {

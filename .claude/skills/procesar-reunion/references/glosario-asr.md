@@ -20,6 +20,18 @@ apareció por primera vez (R3 = la reunión de `docs/09`).
 | biométrico / el bio / el capta huellas | biométrico (el equipo de asistencia) | R3 |
 | socio de negocio | socio de negocio (término de Adempiere para persona o empresa) | R3 |
 | RH dos punto cero | "RH 2.0" (nombre que Ezequiel le da a la fase de RRHH) | R3 |
+| RIP / subir RIP en PDF | RIF | R4 |
+| métrico / metrón / número métrico | biométrico | R4 |
+| Oriol / Orion | Orión (empresa del grupo Paraíso; la nómina más pesada de Ezequiel) | R4 |
+| Cariagua / Cariwa / Carijua / Acaribo | Acarigua (sede de Farmalido) | R4 |
+| Las Lágrimas, Araure | sedes de Farmalido | R4 |
+| IMAH | la IA (lectura de cédula o RIF por foto) | R4 |
+| paraficales | parafiscales | R4 |
+| Yendazclip / Clic / Clip | librería Clip (tienda del grupo Farmalido) | R4 |
+| idea / la ida (hablando del equipo) | ID (usuario del equipo) | R4 |
+| Cleveland / Clive | Cleveland (empresa cliente; también "TECNO CLEVELAND") | R4 |
+| Ilustre / ilustreamericano | colegio Ilustre (nombre por confirmar) | R4 |
+| Simondía | Simón Díaz (empresa cliente sin biométrico) | R4 |
 
 ## Personas y entidades
 
@@ -30,6 +42,9 @@ apareció por primera vez (R3 = la reunión de `docs/09`).
 | Jesús París | Equipo La DevHouse — `Eq (Jesús):` |
 | Yamilé | Persona de ALCO que opera la nómina en Galepso |
 | Emanuel | Hizo la web de RRHH de ALCO (preselección, contratación) |
+| Rubén | Técnico de Galepso (R4) |
+| Susana | Persona de ALCO que usaría el video tutorial (R4, contexto dudoso) |
+| Olavi | Persona de ALCO que pasa nóminas en Galepso (R4, nombre por confirmar) |
 | Grupo ALCO | Empresa de servicios de RRHH, ~40 empresas cliente |
 
 ## Patrones de ruido a descartar

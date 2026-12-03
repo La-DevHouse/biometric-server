@@ -2,6 +2,7 @@
 // Leen los días que calculó el motor (attendance_day, docs/16) y las correcciones
 // manuales vigentes; no recalculan nada. Lo que se ve en pantalla y lo que baja en
 // .xlsx sale de estas mismas funciones.
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { addDays } from "./compute";
 
@@ -36,7 +37,8 @@ const compact = (ymd: string) => ymd.replace(/-/g, "");
  * Consolidado del período por contrato (insumo de nómina): todos los contratos de
  * la empresa vigentes en algún día de [from, to], aunque no tengan días calculados.
  */
-export async function companySummary(companyId: number, from: string, to: string): Promise<SummaryRow[]> {
+export async function companySummary(companyId: number, from: string, to: string, employeeId: number | null = null): Promise<SummaryRow[]> {
+  const onlyPerson = employeeId != null ? Prisma.sql`AND em.employee_id = ${employeeId}` : Prisma.empty;
   const rows = await prisma.$queryRaw<
     {
       employment_id: number;
@@ -66,7 +68,7 @@ export async function companySummary(companyId: number, from: string, to: string
         FROM employment em
         JOIN employee e ON e.id = em.employee_id
         LEFT JOIN schedule_group sg ON sg.id = em.schedule_group_id
-       WHERE em.company_id = ${companyId}
+       WHERE em.company_id = ${companyId} ${onlyPerson}
          AND em.start_date <= ${to}::date
          AND (em.end_date IS NULL OR em.end_date >= ${from}::date)
     ), d AS (
@@ -161,10 +163,12 @@ const hm = (d: Date | null) =>
  * sola marcación (de los días calculados) y las correcciones manuales vigentes.
  * Una tardanza que además salió antes son dos incidencias. Por fecha y persona.
  */
-export async function companyIncidents(companyId: number, from: string, to: string): Promise<IncidentRow[]> {
+export async function companyIncidents(companyId: number, from: string, to: string, employeeId: number | null = null): Promise<IncidentRow[]> {
+  const onlyPerson = employeeId != null ? Prisma.sql`AND em.employee_id = ${employeeId}` : Prisma.empty;
   const days = await prisma.attendance_day.findMany({
     where: {
       employment: { company_id: companyId },
+      ...(employeeId != null ? { employee_id: employeeId } : {}),
       date: { gte: new Date(`${from}T00:00:00Z`), lte: new Date(`${to}T00:00:00Z`) },
       OR: [{ status: { in: ["absent", "incomplete"] } }, { late_minutes: { not: null } }, { early_leave_minutes: { not: null } }],
     },
@@ -221,7 +225,7 @@ export async function companyIncidents(companyId: number, from: string, to: stri
       JOIN employee e ON e.id = em.employee_id
       JOIN app_user u ON u.id = ac.actor_app_user_id
       LEFT JOIN attendance_logs l ON l.id = ac.attendance_log_id
-     WHERE em.company_id = ${companyId} AND ac.revoked_at IS NULL
+     WHERE em.company_id = ${companyId} ${onlyPerson} AND ac.revoked_at IS NULL
        AND substr(COALESCE(ac.io_time, l.io_time), 1, 8) BETWEEN ${compact(from)} AND ${compact(to)}`;
   for (const c of corrections) {
     out.push({

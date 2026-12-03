@@ -122,6 +122,42 @@ test("companyAttendance: por contrato, dentro de su período, en todo el alcance
   assert.deepEqual(sites.map((s) => s.id).sort(), [A.siteId, B.siteId].sort());
 });
 
+test("companyAttendance: una sola persona y la empresa donde marcó (Reunión 4, H-01/H-03)", async () => {
+  const g = await group(true);
+  const A = await company("PA", g);
+  const B = await company("PB", g);
+  const devA = await device("pdevA", A.siteId);
+  const devB = await device("pdevB", B.siteId);
+  const dani = ced(41);
+  const eva = ced(42);
+  const daniId = await employee(dani);
+  await contract(daniId, A.id, "2026-09-01");
+  await contract(await employee(eva), A.id, "2026-09-01");
+
+  await mark(devA, dani, "20260910080000");
+  await mark(devB, dani, "20260911080000"); // en la otra empresa del grupo
+  await mark(devA, dani, "20260911080100"); // repetida (< 3 min) → no sale
+  await mark(devA, eva, "20260910081500");
+  await mark(devA, "777", "20260910090000"); // ID sin empleado
+
+  const only = await ca.companyAttendanceView(A.id, { employeeId: daniId, order: "asc" });
+  assert.deepEqual(only.map((r) => r.io_time), ["20260910080000", "20260911080000"], "solo Dani, sin repetidas ni IDs sueltos");
+  assert.deepEqual(
+    only.map((r) => [r.site_company_id, r.site_company_name]),
+    [
+      [A.id, P + "PA"],
+      [B.id, P + "PB"],
+    ],
+    "cada marcación trae la empresa del equipo donde se hizo"
+  );
+  assert.equal(await ca.companyAttendanceHiddenCount(A.id, { employeeId: daniId }), 1, "la repetida es de Dani");
+  assert.equal((await ca.companyAttendance(A.id, { employeeId: daniId })).length, 2, "el export filtra igual");
+  assert.equal((await ca.companyAttendanceView(A.id, {})).length, 4, "sin filtro: Dani (2), Eva y el ID suelto");
+
+  const people = await ca.companyAttendancePeople(A.id);
+  assert.deepEqual(people.map((p) => p.hint).sort(), [`V-${dani}`, `V-${eva}`].sort());
+});
+
 test("companyAttendance: si el grupo no comparte empleados, solo cuentan los equipos propios", async () => {
   const g = await group(false);
   const A = await company("NA", g);

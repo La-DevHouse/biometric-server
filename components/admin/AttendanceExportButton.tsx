@@ -35,12 +35,14 @@ export function AttendanceExportButton({
   from,
   to,
   sede,
+  persona = null,
 }: {
   companyId: number;
   href: string;
   from: string;
   to: string;
   sede: number | null;
+  persona?: number | null;
 }) {
   const { push } = useToast();
   const [busy, setBusy] = useState(false);
@@ -51,7 +53,7 @@ export function AttendanceExportButton({
   async function start() {
     setBusy(true);
     try {
-      const res = await exportPreflightAction(companyId, { from, to, sede });
+      const res = await exportPreflightAction(companyId, { from, to, sede, persona });
       if (!res.ok) {
         push("error", res.error);
         return;

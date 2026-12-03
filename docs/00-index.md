@@ -23,6 +23,21 @@ Orden pensado como ruta de onboarding: de por qué existe el proyecto, a cómo e
 | 19  | [`19-estado-proyecto.md`](./19-estado-proyecto.md) | **Punto de entrada para retomar (2026-12-02).** Qué se subió, qué falta verificar en hardware, problemas abiertos, decisiones recientes, propuesta de nómina y cómo se trabaja (pruebas, QA, túnel a producción). |
 | 18  | [`18-perfiles-acceso.md`](./18-perfiles-acceso.md) | **2026-10-19.** Perfiles de acceso: Administrador, Solo lectura y Socio (solo ciertas empresas, sin crear empresas ni editar huellas). Qué puede cada uno, cómo se valida (`lib/access.ts`) y pruebas. |
 
+## Reuniones
+
+Procesadas con `/procesar-reunion` (audio y transcripción cruda quedan solo en local, `.gitignore`).
+
+| Reunión | Carpeta | Contenido |
+| --- | --- | --- |
+| 3 (≈2026-09-10) | [`09-reunion-3.md`](./09-reunion-3.md) | Anterior a la skill. Jerarquía de empresas, ID = cédula, migración desde Adempiere. |
+| 4 (2026-11-20) | [`reuniones/reunion-4/`](./reuniones/reunion-4/05-punch-list.md) | Demo completa con Ezequiel. Filtro de asistencia por trabajador (prometido), buscador de usuarios del equipo, turnos que pasan de medianoche, horarios desde archivo, grupos y traslados, casos de nómina para la próxima fase. Resumen en `02-resumen.md`, lista de trabajo en `05-punch-list.md`. |
+
+## Guías para el personal de ALCO
+
+| Guía | Contenido |
+| --- | --- |
+| [`guias/conectar-equipo.md`](./guias/conectar-equipo.md) | Conectar un biométrico (nuevo o desde Adempiere): menú del equipo, asignarlo a una sede y limpiar los usuarios que ya no trabajan. Sin la IP del servidor. |
+
 Ver también: `adempiere/` (relevamiento crudo del sistema legacy — mapa de menú, vistas, exports, capturas, y `preguntas-alco.md` con lo pendiente de confirmar). Es material de trabajo para `07`/`08`, no documentación de arquitectura.
 
 En el root del repo: `README.md` (overview técnico general — la sección de formato de body ahora apunta a `04-device-protocol-real.md`, que tiene el detalle completo con dumps de bytes), `CLAUDE.md` (punto de entrada para agentes), `AGENTS.md`.

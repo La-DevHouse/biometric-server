@@ -1,8 +1,7 @@
 "use server";
 
-import { prisma } from "@/lib/db";
 import { userErrorMessage } from "@/lib/serverErrors";
-import { companyUnmatchedDeviceUsers, type UnmatchedDeviceUser } from "@/lib/companyAttendance";
+import { companyAttendancePeople, companyUnmatchedDeviceUsers, type UnmatchedDeviceUser } from "@/lib/companyAttendance";
 import { revalidatePath } from "next/cache";
 import { writeAudit } from "@/lib/audit";
 import { computeCompanyAttendance, defaultComputeRange } from "@/lib/attendance/engine";
@@ -14,6 +13,8 @@ export interface ExportFilters {
   from: string;
   to: string;
   sede: number | null;
+  /** Export de una sola persona (Reunión 4, H-01): no lleva marcaciones de IDs sin empleado. */
+  persona?: number | null;
 }
 
 export interface EmployeeOption {
@@ -34,14 +35,10 @@ export async function exportPreflightAction(
   const g = await allow({ company: companyId });
   if (!g.ok) return { ok: false, error: g.error };
   try {
+    if (f.persona != null) return { ok: true, unmatched: [], employees: [] };
     const unmatched = await companyUnmatchedDeviceUsers(companyId, { from: f.from, to: f.to, siteId: f.sede });
     if (unmatched.length === 0) return { ok: true, unmatched, employees: [] };
-    const people = await prisma.employee.findMany({
-      where: { employments: { some: { company_id: companyId } } },
-      select: { id: true, first_name: true, last_name: true, national_id: true },
-      orderBy: [{ last_name: "asc" }, { first_name: "asc" }],
-    });
-    const employees = people.map((p) => ({ value: String(p.id), label: `${p.last_name}, ${p.first_name}`, hint: p.national_id }));
+    const employees = await companyAttendancePeople(companyId);
     return { ok: true, unmatched, employees };
   } catch (e) {
     return { ok: false, error: userErrorMessage(e) };

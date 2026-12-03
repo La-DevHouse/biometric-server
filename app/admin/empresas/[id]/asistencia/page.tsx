@@ -6,6 +6,7 @@ import {
   companyAttendanceView,
   companyAttendanceHiddenCount,
   companyAttendanceSites,
+  companyAttendancePeople,
   attendanceDedupSeconds,
   type AttendanceViewRow,
 } from "@/lib/companyAttendance";
@@ -47,7 +48,7 @@ export default async function EmpresaAsistenciaPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ from?: string; to?: string; sede?: string; vista?: string; estado?: string; tipo?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; sede?: string; vista?: string; estado?: string; tipo?: string; persona?: string }>;
 }) {
   await initDb();
   const id = Number((await params).id);
@@ -61,10 +62,17 @@ export default async function EmpresaAsistenciaPage({
   });
   if (!company) notFound();
 
+  // Una sola persona (Reunión 4, H-01), en las cuatro vistas y en sus descargas. Solo
+  // alguien con contrato (vigente o no) en esta empresa: otro id se ignora.
+  const people = await companyAttendancePeople(company.id);
+  const personaId = f.persona && people.some((p) => p.value === f.persona) ? Number(f.persona) : null;
+  const personaName = personaId != null ? people.find((p) => p.value === String(personaId))!.label : null;
+  const personFilter = { name: "persona", label: "Persona", type: "combobox" as const, options: people, emptyLabel: "todas", placeholder: "Nombre o cédula…" };
+
   // "Por día" (docs/16) y los reportes "Consolidado" / "Incidencias" (docs/17): los
   // días calculados por el motor, cada uno con su propio filtro.
   const vista: AttendanceVista = (["dias", "consolidado", "incidencias"] as const).find((v) => v === f.vista) ?? "marcaciones";
-  const switcher = <AttendanceViewSwitch companyId={company.id} vista={vista} from={f.from} to={f.to} />;
+  const switcher = <AttendanceViewSwitch companyId={company.id} vista={vista} from={f.from} to={f.to} persona={personaId} />;
   if (vista !== "marcaciones") {
     return (
       <div className="flex max-w-5xl flex-col gap-4">
@@ -75,15 +83,37 @@ export default async function EmpresaAsistenciaPage({
           actions={access.canEdit ? <RecomputeAttendanceButton companyId={company.id} from={f.from} to={f.to} /> : undefined}
         />
         {switcher}
-        {vista === "dias" && <AttendanceDaysView companyId={company.id} from={f.from} to={f.to} estado={f.estado} canEdit={access.canEdit} />}
-        {vista === "consolidado" && <AttendanceSummaryView companyId={company.id} from={f.from} to={f.to} />}
-        {vista === "incidencias" && <AttendanceIncidentsView companyId={company.id} from={f.from} to={f.to} tipo={f.tipo} />}
+        {vista === "dias" && (
+          <AttendanceDaysView
+            companyId={company.id}
+            from={f.from}
+            to={f.to}
+            estado={f.estado}
+            canEdit={access.canEdit}
+            personaId={personaId}
+            personaName={personaName}
+            personFilter={personFilter}
+          />
+        )}
+        {vista === "consolidado" && (
+          <AttendanceSummaryView companyId={company.id} from={f.from} to={f.to} personaId={personaId} personFilter={personFilter} />
+        )}
+        {vista === "incidencias" && (
+          <AttendanceIncidentsView
+            companyId={company.id}
+            from={f.from}
+            to={f.to}
+            tipo={f.tipo}
+            personaId={personaId}
+            personFilter={personFilter}
+          />
+        )}
       </div>
     );
   }
 
   const siteId = f.sede && Number.isFinite(Number(f.sede)) ? Number(f.sede) : null;
-  const filters = { from: f.from, to: f.to, siteId, withUnmatched: true };
+  const filters = { from: f.from, to: f.to, siteId, employeeId: personaId, withUnmatched: true };
   const [rows, sites, hidden] = await Promise.all([
     companyAttendanceView(id, { ...filters, limit: RESULT_LIMIT + 1 }),
     companyAttendanceSites(id),
@@ -101,6 +131,7 @@ export default async function EmpresaAsistenciaPage({
   if (f.from) exportParams.set("from", f.from);
   if (f.to) exportParams.set("to", f.to);
   if (siteId != null) exportParams.set("sede", String(siteId));
+  if (personaId != null) exportParams.set("persona", String(personaId));
   const canExport = Boolean(f.from && f.to);
   const exportAction = (
     <span className="group/tip relative inline-flex">
@@ -111,6 +142,7 @@ export default async function EmpresaAsistenciaPage({
           from={f.from!}
           to={f.to!}
           sede={siteId}
+          persona={personaId}
         />
       ) : (
         <DisabledBtn variant="icon">{Icon.export}</DisabledBtn>
@@ -133,6 +165,19 @@ export default async function EmpresaAsistenciaPage({
       <Link href={withReturn(`/admin/empleados/${r.employee_id}`, backHere)} className="text-accent no-underline hover:underline">
         {r.last_name}, {r.first_name}
       </Link>
+    );
+  // Marcó en un equipo de otra empresa del grupo (Reunión 4, H-03): se resalta, para
+  // que quien arma la nómina vea dónde marcó sin tener que buscarlo en otra empresa.
+  const elsewhere = (r: AttendanceViewRow) => r.employee_id != null && r.site_company_id !== company.id;
+  const otherCompany = logs.filter(elsewhere).length;
+  const siteCell = (r: AttendanceViewRow) =>
+    elsewhere(r) ? (
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <span>{r.site_name}</span>
+        <Tag variant="accent2">{r.site_company_name}</Tag>
+      </span>
+    ) : (
+      r.site_name
     );
   const idCell = (r: AttendanceViewRow) =>
     r.employee_id == null ? <span title="ID en el equipo (no es la cédula de ningún empleado registrado)">ID {r.user_id}</span> : r.national_id;
@@ -168,7 +213,8 @@ export default async function EmpresaAsistenciaPage({
           {filterSummary(
             f.from,
             f.to,
-            siteId != null ? `Sede ${sites.find((s) => s.id === siteId)?.name ?? ""}` : null
+            siteId != null ? `Sede ${sites.find((s) => s.id === siteId)?.name ?? ""}` : null,
+            personaName
           )}
           {hidden > 0 && (
             <span title="Marcaciones de la misma persona a menos de esa ventana de la anterior, en cualquier equipo. Siguen guardadas; no se muestran ni se exportan.">
@@ -191,6 +237,7 @@ export default async function EmpresaAsistenciaPage({
                   label: `${s.name}${foreign(s.company_id, s.company.name)}${s.status !== "active" ? " — inactiva" : ""}`,
                 })),
               },
+              personFilter,
             ]}
           />
         </Suspense>
@@ -199,13 +246,19 @@ export default async function EmpresaAsistenciaPage({
         basePath={`/admin/empresas/${company.id}/asistencia`}
         from={f.from}
         to={f.to}
-        keep={{ sede: f.sede }}
+        keep={{ sede: f.sede, persona: personaId != null ? String(personaId) : null }}
       />
+      {otherCompany > 0 && (
+        <p className="m-0 border-l-4 border-accent2 bg-accent2-100 px-3 py-2 text-sm">
+          {otherCompany} marcaci{otherCompany === 1 ? "ón" : "ones"} resaltada{otherCompany === 1 ? "" : "s"}: se hicieron
+          en un equipo de otra empresa del grupo. Cuentan para esta empresa porque la persona tiene contrato aquí.
+        </p>
+      )}
 
       {logs.length === 0 ? (
         <EmptyState
           title="Sin marcaciones para estos filtros"
-          description="Pruebe con otro rango de fechas o sede. Aparecen las marcaciones de personas con contrato en esta empresa (dentro del período del contrato) y las de IDs de sus equipos que no son de ningún empleado."
+          description="Pruebe con otro rango de fechas, sede o persona. Aparecen las marcaciones de personas con contrato en esta empresa (dentro del período del contrato) y las de IDs de sus equipos que no son de ningún empleado."
         />
       ) : (
         <>
@@ -222,11 +275,11 @@ export default async function EmpresaAsistenciaPage({
               </thead>
               <tbody>
                 {logs.map((r) => (
-                  <Tr key={r.id}>
+                  <Tr key={r.id} className={elsewhere(r) ? "bg-accent2-100" : undefined}>
                     <Td className="font-mono">{formatIoTime(r.io_time)}</Td>
                     <Td>{person(r)}</Td>
                     <Td className="font-mono text-xs">{idCell(r)}</Td>
-                    <Td>{r.site_name}</Td>
+                    <Td>{siteCell(r)}</Td>
                     <Td>{r.device_name}</Td>
                   </Tr>
                 ))}
@@ -240,7 +293,7 @@ export default async function EmpresaAsistenciaPage({
                 title={r.employee_id == null ? `${r.device_user_name || "Sin nombre"} · sin empleado` : `${r.last_name}, ${r.first_name}`}
                 tags={<span className="font-mono text-xs text-text/60">{formatIoTime(r.io_time)}</span>}
                 fields={[
-                  { label: "Sede", value: r.site_name },
+                  { label: "Sede", value: siteCell(r) },
                   { label: "Equipo", value: r.device_name },
                   r.employee_id == null ? { label: "ID en equipo", value: r.user_id } : { label: "Cédula", value: r.national_id ?? "" },
                 ]}

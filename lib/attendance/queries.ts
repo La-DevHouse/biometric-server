@@ -29,6 +29,8 @@ export interface DaysFilter {
   from: string;
   to: string;
   status?: DayStatus | null;
+  /** Solo los días de esta persona (Reunión 4, H-01). */
+  employeeId?: number | null;
   limit?: number;
 }
 
@@ -38,6 +40,7 @@ async function readDays(where: Record<string, unknown>, f: DaysFilter): Promise<
       ...where,
       date: { gte: new Date(`${f.from}T00:00:00Z`), lte: new Date(`${f.to}T00:00:00Z`) },
       ...(f.status ? { status: f.status } : {}),
+      ...(f.employeeId != null ? { employee_id: f.employeeId } : {}),
     },
     orderBy: [{ date: "desc" }, { employee: { last_name: "asc" } }, { employee: { first_name: "asc" } }],
     take: f.limit,
@@ -95,11 +98,12 @@ export function employeeAttendanceDays(employeeId: number, f: DaysFilter, compan
 }
 
 /** Cuántos días hay en cada estado, para el resumen de arriba de la tabla. */
-export async function companyAttendanceDayCounts(companyId: number, from: string, to: string) {
+export async function companyAttendanceDayCounts(companyId: number, from: string, to: string, employeeId: number | null = null) {
   const rows = await prisma.attendance_day.groupBy({
     by: ["status"],
     where: {
       employment: { company_id: companyId },
+      ...(employeeId != null ? { employee_id: employeeId } : {}),
       date: { gte: new Date(`${from}T00:00:00Z`), lte: new Date(`${to}T00:00:00Z`) },
     },
     _count: { _all: true },

@@ -2,8 +2,10 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { requirePage } from "@/lib/access";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { DownloadBtn } from "@/components/ui/Btn";
 import { EmployeeTabs } from "@/components/admin/EmployeeTabs";
 import { UrlFilters } from "@/components/admin/UrlFilters";
+import { PeriodPresets } from "@/components/admin/PeriodPresets";
 import { AttendanceDaysTable } from "@/components/admin/AttendanceDaysTable";
 import { AddAttendanceDialog } from "@/components/admin/AddAttendanceDialog";
 import { addAttendanceOptions } from "@/lib/attendance/corrections";
@@ -79,8 +81,14 @@ export default async function EmpleadoAsistenciaPage({
             ]}
           />
         </Suspense>
+        {/* Reunión 4, H-09: la asistencia de esta persona, para mandársela a la empresa. */}
+        <DownloadBtn href={`/admin/empleados/${id}/asistencia/export?${new URLSearchParams({ from, to }).toString()}`} variant="primary">
+          Descargar .xlsx
+        </DownloadBtn>
         </div>
       </div>
+
+      <PeriodPresets basePath={`/admin/empleados/${id}/asistencia`} from={sp.from} to={sp.to} keep={{ volver: sp.volver }} />
 
       {days.length === 0 ? (
         <EmptyState

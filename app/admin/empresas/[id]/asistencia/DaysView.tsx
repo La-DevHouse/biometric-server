@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { prisma } from "@/lib/db";
 import { cx } from "@/lib/cx";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { UrlFilters } from "@/components/admin/UrlFilters";
+import { UrlFilters, type UrlFilterField } from "@/components/admin/UrlFilters";
+import { DownloadBtn } from "@/components/ui/Btn";
 import { PeriodPresets } from "@/components/admin/PeriodPresets";
 import { AddAttendanceDialog } from "@/components/admin/AddAttendanceDialog";
 import { addAttendanceOptions } from "@/lib/attendance/corrections";
@@ -29,17 +30,21 @@ export function AttendanceViewSwitch({
   vista,
   from,
   to,
+  persona,
 }: {
   companyId: number;
   vista: AttendanceVista;
   from?: string;
   to?: string;
+  /** La persona filtrada se conserva al cambiar de vista (Reunión 4, H-01). */
+  persona?: number | null;
 }) {
   const qs = (v: string | null) => {
     const p = new URLSearchParams();
     if (v) p.set("vista", v);
     if (from) p.set("from", from);
     if (to) p.set("to", to);
+    if (persona != null) p.set("persona", String(persona));
     const s = p.toString();
     return `/admin/empresas/${companyId}/asistencia${s ? `?${s}` : ""}`;
   };
@@ -76,12 +81,18 @@ export async function AttendanceDaysView({
   to: toRaw,
   estado,
   canEdit,
+  personaId = null,
+  personaName = null,
+  personFilter,
 }: {
   companyId: number;
   from?: string;
   to?: string;
   estado?: string;
   canEdit: boolean;
+  personaId?: number | null;
+  personaName?: string | null;
+  personFilter?: UrlFilterField;
 }) {
   const def = defaultComputeRange();
   const from = fromRaw && YMD.test(fromRaw) ? fromRaw : def.from;
@@ -90,8 +101,8 @@ export async function AttendanceDaysView({
 
   const today = dateKeyInTz(new Date(), DEFAULT_TZ);
   const [rows, counts, withoutSchedule, addOptions] = await Promise.all([
-    companyAttendanceDays(companyId, { from, to, status, limit: LIMIT + 1 }),
-    companyAttendanceDayCounts(companyId, from, to),
+    companyAttendanceDays(companyId, { from, to, status, employeeId: personaId, limit: LIMIT + 1 }),
+    companyAttendanceDayCounts(companyId, from, to, personaId),
     prisma.employment.count({ where: { company_id: companyId, end_date: null, schedule_group_id: null } }),
     canEdit ? addAttendanceOptions({ companyId }, null) : null,
   ]);
@@ -103,6 +114,14 @@ export async function AttendanceDaysView({
   if (fromRaw) back.set("from", fromRaw);
   if (toRaw) back.set("to", toRaw);
   if (status) back.set("estado", status);
+  if (personaId != null) back.set("persona", String(personaId));
+  const download = `/admin/empresas/${companyId}/asistencia/reporte?${new URLSearchParams({
+    tipo: "dias",
+    from,
+    to,
+    ...(status ? { estado: status } : {}),
+    ...(personaId != null ? { persona: String(personaId) } : {}),
+  }).toString()}`;
   const backHere = `/admin/empresas/${companyId}/asistencia?${back.toString()}`;
 
   const summary = STATUSES.filter((s) => counts.get(s)).map((s) => statusCount(s, counts.get(s)!));
@@ -114,6 +133,7 @@ export async function AttendanceDaysView({
           <span>
             Del {fmtYmd(from)} al {fmtYmd(to)}
             {!fromRaw && !toRaw && " (últimos días cerrados)"}
+            {personaName && ` · ${personaName}`}
             {total > 0 && ` · ${total} día(s): ${summary.join(", ")}`}
           </span>
           {withoutSchedule > 0 && (
@@ -148,21 +168,25 @@ export async function AttendanceDaysView({
                 emptyLabel: "todos",
                 options: STATUSES.map((s) => ({ value: s, label: DAY_STATUS_LABEL[s] })),
               },
+              ...(personFilter ? [personFilter] : []),
             ]}
           />
         </Suspense>
+        <DownloadBtn href={download} variant="primary">
+          Descargar .xlsx
+        </DownloadBtn>
         </div>
       </div>
       <PeriodPresets
         basePath={`/admin/empresas/${companyId}/asistencia`}
         from={from}
         to={to}
-        keep={{ vista: "dias", estado: status }}
+        keep={{ vista: "dias", estado: status, persona: personaId != null ? String(personaId) : null }}
       />
 
       {days.length === 0 ? (
         <EmptyState
-          title={total === 0 ? "Todavía no hay días calculados en este período" : "Ningún día con ese estado"}
+          title={total === 0 ? (personaName ? "Esta persona no tiene días calculados en este período" : "Todavía no hay días calculados en este período") : "Ningún día con ese estado"}
           description={
             total === 0
               ? "La asistencia se calcula cada noche. Para no esperar, use “Recalcular asistencia” arriba. El día de hoy se calcula mañana."
@@ -178,7 +202,7 @@ export async function AttendanceDaysView({
             personHref={(r) => withReturn(`/admin/empleados/${r.employeeId}/asistencia`, backHere)}
           />
           {truncated && (
-            <p className="m-0 text-xs text-text/70">Mostrando los {LIMIT} más recientes: acote el rango o filtre por estado.</p>
+            <p className="m-0 text-xs text-text/70">Mostrando los {LIMIT} más recientes: acote el rango o filtre por estado o persona.</p>
           )}
         </>
       )}

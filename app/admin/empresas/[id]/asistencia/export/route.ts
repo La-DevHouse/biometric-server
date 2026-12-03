@@ -37,7 +37,7 @@ function parseAssign(raw: string | null): DeviceUserAssignment[] | null {
 }
 
 /**
- * GET /admin/empresas/[id]/asistencia/export?from=YYYY-MM-DD&to=YYYY-MM-DD[&sede=id][&asg=…]
+ * GET /admin/empresas/[id]/asistencia/export?from=YYYY-MM-DD&to=YYYY-MM-DD[&sede=id][&persona=id][&asg=…]
  * Descarga el .xlsx para Galepso (docs/11 R1–R8) con exactamente lo que muestra
  * Empresa → Asistencia con esos filtros (por contrato, C4), más las marcaciones de
  * IDs sin empleado asignadas en el aviso previo (R10, solo para este archivo).
@@ -70,6 +70,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!sites.some((s) => s.id === siteId)) return bad("Esa sede no está en el alcance de la empresa.");
   }
 
+  // Una persona (Reunión 4, H-01): solo alguien con contrato en esta empresa.
+  let personaId: number | null = null;
+  if (sp.get("persona")) {
+    personaId = Number(sp.get("persona"));
+    const ok = Number.isInteger(personaId) && (await prisma.employment.count({ where: { employee_id: personaId, company_id: id } })) > 0;
+    if (!ok) return bad("Esa persona no tiene contrato en esta empresa.");
+  }
+
   // Asignaciones de IDs sin empleado, solo para este archivo (R10): no se guardan.
   const assign = parseAssign(sp.get("asg"));
   if (assign === null) return bad("Asignación de marcaciones inválida.");
@@ -80,7 +88,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (ok !== new Set(assign.map((a) => a.employee_id)).size) return bad("Solo se puede asignar a una persona con contrato en esta empresa.");
   }
 
-  const rows = await companyAttendance(id, { from, to, siteId, order: "asc", assign });
+  const rows = await companyAttendance(id, { from, to, siteId, employeeId: personaId, order: "asc", assign });
   const now = new Date();
   const buf = await buildGalepsoXlsx({ companyName: company.name, from, to, generatedAt: now, rows });
   const fileName = galepsoFileName(company.name, company.tax_id, now);
@@ -102,7 +110,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     action: "attendance.export",
     entityType: "export_run",
     entityId: run.id,
-    after: { company_id: company.id, from, to, site_id: siteId, rows: rows.length, format: "galepso_xlsx", assigned: assign },
+    after: { company_id: company.id, from, to, site_id: siteId, employee_id: personaId, rows: rows.length, format: "galepso_xlsx", assigned: assign },
   });
 
   // filename= ASCII de respaldo + filename*= UTF-8 (tildes y ñ en "Relación").

@@ -38,7 +38,15 @@ Para preguntas sobre el código, usar primero el grafo: `python -m graphify quer
 | 7 usuarios quitados del equipo Cleveland (2026-11-02) | Quedaron con contrato en TECNO CLEVELAND (otra empresa) tras una importación. Sus huellas siguen en el servidor. Preguntar si marcan en ese equipo. |
 | Base `biometric_test` en el servidor de producción | Vacía, creada por error por un script de pruebas. Se puede borrar con `DROP DATABASE biometric_test;`. |
 | Clave de la base de producción | Se imprimió en sesiones con Claude. Recomendado rotarla. |
-| `docs/audios-reuniones/` | Carpeta local con audio, sin versionar y **no** cubierta por `.gitignore`. No subirla: trae datos personales. Para procesarla, `/procesar-reunion`. |
+| `docs/audios-reuniones/` | Carpeta local para audios sin procesar, ignorada por `.gitignore`. El audio de la Reunión 4 ya se procesó: está en `docs/reuniones/reunion-4/` (audio y crudo, solo locales). |
+
+## Reunión 4 (2026-11-20)
+
+Procesada en `docs/reuniones/reunion-4/` (resumen en `02-resumen.md`, lista de trabajo en
+`05-punch-list.md`). Eibar aprobó el 2026-12-02: filtro de asistencia por persona (se le había
+prometido a Ezequiel para el 21–22/11), descarga desde la ficha del empleado, buscador en Equipo →
+Usuarios, resaltar marcaciones hechas en otra empresa del grupo, verificar Farmalido en producción y
+la guía `docs/guias/conectar-equipo.md`. Lo demás de esa lista sigue sin aprobar.
 
 ## Decisiones recientes que conviene recordar
 

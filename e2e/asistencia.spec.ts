@@ -195,6 +195,44 @@ test.describe.serial("Asistencia por día (motor de asistencia)", () => {
     expect(download.suggestedFilename()).toMatch(/ Incidencias \d{8}_\d{8}\.xlsx$/);
   });
 
+  test("Una sola persona (Reunión 4, H-01/H-09): filtro en las vistas y sus descargas", async ({ page }) => {
+    // Elegir a la persona desde el filtro (con búsqueda) en "Por día".
+    await page.goto(daysUrl());
+    await page.getByRole("button", { name: /Filtros/ }).click();
+    const combo = page.getByRole("combobox", { name: "Persona" });
+    await combo.fill(seed.beto.name.slice(0, 6));
+    await page.getByRole("option", { name: new RegExp(seed.beto.name) }).click();
+    await expect(page).toHaveURL(new RegExp(`persona=${seed.beto.id}`));
+    await page.keyboard.press("Escape");
+    await expect(rowsOf(page, seed.ana.name)).toHaveCount(0);
+    await expect(rowsOf(page, seed.beto.name).first()).toBeVisible();
+    await shot(page, "11a-por-dia-una-persona");
+
+    // Descarga de "Por día" con solo esa persona.
+    const [days] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Descargar .xlsx" }).click()]);
+    expect(days.suggestedFilename()).toMatch(/ Asistencia por día \d{8}_\d{8}\.xlsx$/);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.readFile(await days.path());
+    const names = new Set<string>();
+    wb.getWorksheet("Por día")!.eachRow((r, i) => {
+      if (i > 6 && /^\d{2}\/\d{2}\/\d{4}$/.test(String(r.getCell(1).value ?? ""))) names.add(String(r.getCell(3).value));
+    });
+    expect([...names]).toEqual([seed.beto.name]);
+
+    // Al cambiar de vista se conserva la persona.
+    await page.getByRole("link", { name: "Consolidado" }).click();
+    await expect(page).toHaveURL(new RegExp(`persona=${seed.beto.id}`));
+    await expect(page.locator("table tbody tr")).toHaveCount(2); // Beto + Total
+    await page.getByRole("link", { name: "Marcaciones" }).click();
+    await expect(page).toHaveURL(new RegExp(`persona=${seed.beto.id}`));
+    await expect(rowsOf(page, seed.ana.name)).toHaveCount(0);
+
+    // Desde la ficha del empleado.
+    await page.goto(`/admin/empleados/${seed.beto.id}/asistencia?from=${seed.from}&to=${seed.to}`);
+    const [own] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Descargar .xlsx" }).click()]);
+    expect(own.suggestedFilename()).toMatch(/ Asistencia por día \d{8}_\d{8}\.xlsx$/);
+  });
+
   test("Agregar asistencia: un día sin ninguna marcación (entrada y salida a mano)", async ({ page }) => {
     await page.goto(daysUrl());
     // Martes de la semana sembrada: Beto no marcó nada → Ausente.

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { DeviceUserFilters } from "@/components/admin/DeviceUserFilters";
 import { requirePage } from "@/lib/access";
 import { allAsync, initDb, prisma } from "@/lib/db";
 import { Table, Th, Td, Tr } from "@/components/ui/Table";
@@ -43,9 +45,19 @@ function PrivilegeTag({ privilege }: { privilege: string | null }) {
  * equipo y su estado (como en Empresa → Empleados), las acciones de la vieja "Usuarios de equipo" y lo pendiente que
  * mostraba la vieja "Enrolamiento" (qué falta, qué sobra, qué no se toca).
  */
-export default async function DeviceUsersPage({ params }: { params: Promise<{ devId: string }> }) {
+/** Minúsculas y sin acentos, para buscar "Peña" con "pena". */
+const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+export default async function DeviceUsersPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ devId: string }>;
+  searchParams: Promise<{ q?: string; ver?: string }>;
+}) {
   await initDb();
   const { devId } = await params;
+  const sp = await searchParams;
   const access = await requirePage({ device: devId });
 
   const [users, slots, state] = await Promise.all([
@@ -149,6 +161,19 @@ export default async function DeviceUsersPage({ params }: { params: Promise<{ de
       )}
     </>
   );
+  // Búsqueda y "sin empleado" (Reunión 4, H-21): solo filtran la tabla; los conteos y
+  // los pendientes de arriba siguen siendo de todo el equipo.
+  const q = norm((sp.q ?? "").trim());
+  const ver = sp.ver === "sin-empleado" || sp.ver === "con-empleado" ? sp.ver : null;
+  const shown = users.filter((u) => {
+    const eid = state.employeeByUser.get(u.user_id);
+    if (ver === "sin-empleado" && eid) return false;
+    if (ver === "con-empleado" && !eid) return false;
+    if (!q) return true;
+    return [u.user_id, u.user_name ?? "", eid ? (empName.get(eid) ?? "") : ""].some((s) => norm(s).includes(q));
+  });
+  const filtered = q !== "" || ver !== null;
+
   const employeeCell = (userId: string) => {
     const eid = state.employeeByUser.get(userId);
     return eid ? (
@@ -255,11 +280,26 @@ export default async function DeviceUsersPage({ params }: { params: Promise<{ de
         )
       )}
 
+      {users.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Suspense fallback={<div className="h-(--control-h) flex-1" />}>
+            <DeviceUserFilters />
+          </Suspense>
+          {filtered && (
+            <p className="m-0 text-sm text-text/75">
+              Mostrando {shown.length} de {users.length}
+            </p>
+          )}
+        </div>
+      )}
+
       {users.length === 0 ? (
         <EmptyState
           title="Sin usuarios leídos"
           description="Todavía no hay lectura de este equipo. Use “Actualizar” arriba o “Releer usuarios”."
         />
+      ) : shown.length === 0 ? (
+        <EmptyState title="Ningún usuario con esa búsqueda" description="Pruebe con otro nombre o ID, o muestre todos." />
       ) : (
         <>
           <div className="hidden md:block">
@@ -276,7 +316,7 @@ export default async function DeviceUsersPage({ params }: { params: Promise<{ de
                 </tr>
               </thead>
               <tbody>
-                {users.map((u) => (
+                {shown.map((u) => (
                   <Tr key={u.user_id}>
                     <Td className="font-mono">{u.user_id}</Td>
                     <Td>{u.user_name || <span className="text-text/70">Sin nombre</span>}</Td>
@@ -295,7 +335,7 @@ export default async function DeviceUsersPage({ params }: { params: Promise<{ de
             </Table>
           </div>
           <MobileList>
-            {users.map((u) => (
+            {shown.map((u) => (
               <MobileRow
                 key={u.user_id}
                 title={u.user_name || "Sin nombre"}

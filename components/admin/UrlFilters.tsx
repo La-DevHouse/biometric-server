@@ -3,12 +3,15 @@
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useTransition } from "react";
 import { FiltersDialog } from "@/components/ui/FiltersDialog";
+import { Combobox, type ComboboxOption } from "@/components/ui/Combobox";
 import { FIELD_INPUT as INPUT, FIELD_LABEL as LABEL } from "@/components/ui/fieldStyles";
 
 export type UrlFilterField =
   | { name: string; label: string; type: "date" }
   | { name: string; label: string; type: "text"; placeholder?: string }
-  | { name: string; label: string; type: "select"; options: { value: string; label: string }[]; emptyLabel?: string };
+  | { name: string; label: string; type: "select"; options: { value: string; label: string }[]; emptyLabel?: string }
+  /** Select con búsqueda, para listas largas (ej. las personas de una empresa). */
+  | { name: string; label: string; type: "combobox"; options: ComboboxOption[]; emptyLabel?: string; placeholder?: string };
 
 /**
  * Filtros de una lista, detrás del ícono de embudo estándar (FiltersDialog) y
@@ -61,6 +64,22 @@ export function UrlFilters({ fields }: { fields: UrlFilterField[] }) {
                 ))}
               </select>
             </label>
+          );
+        }
+        if (f.type === "combobox") {
+          return (
+            <div key={f.name} className={LABEL}>
+              {f.label}
+              <Combobox
+                ariaLabel={f.label}
+                options={f.options}
+                emptyLabel={f.emptyLabel ?? "todas"}
+                value={value}
+                disabled={isPending}
+                onChange={(v) => update(f.name, v)}
+                placeholder={f.placeholder}
+              />
+            </div>
           );
         }
         if (f.type === "date") {

@@ -14,13 +14,24 @@ manuales vigentes. Los reportes **no recalculan**: si un período no está calcu
 | --- | --- | --- |
 | Consolidado por contrato | Empresa → Asistencia → **Consolidado** (`?vista=consolidado`) | "Descargar .xlsx" |
 | Incidencias | Empresa → Asistencia → **Incidencias** (`?vista=incidencias`, filtro por tipo) | "Descargar .xlsx" |
-| Por empleado | Empleado → Asistencia (días y totales del rango, en todas sus empresas) | — |
-| Marcaciones / Por día | Las vistas que ya existían | Galepso (Marcaciones) |
+| Por empleado | Empleado → Asistencia (días y totales del rango, en todas sus empresas) | "Descargar .xlsx" (por día) |
+| Por día | Empresa → Asistencia → **Por día** (`?vista=dias`, filtro por estado) | "Descargar .xlsx" (por día) |
+| Marcaciones | Empresa → Asistencia | Galepso |
 
-Ambos reportes tienen rango Desde/Hasta (por defecto los últimos días cerrados) y atajos de período
-de nómina: **Quincena en curso, Quincena anterior, Mes en curso, Mes anterior**. Un período que no
-terminó llega hasta ayer (`periodPresets`). Cada persona enlaza a su pestaña Asistencia con el mismo
-rango, y "←" vuelve al reporte.
+Todos tienen rango Desde/Hasta (por defecto los últimos días cerrados) y atajos de período de nómina:
+**Quincena en curso, Quincena anterior, Mes en curso, Mes anterior**. Un período que no terminó llega
+hasta ayer (`periodPresets`). Cada persona enlaza a su pestaña Asistencia con el mismo rango, y "←"
+vuelve al reporte.
+
+**Una sola persona (Reunión 4, H-01):** las cuatro vistas de Empresa → Asistencia tienen el filtro
+**Persona** (`?persona=<employee_id>`, con búsqueda por nombre o cédula; solo personas con contrato en
+la empresa). Se conserva al cambiar de vista o de período, y las descargas (Galepso, Consolidado,
+Incidencias, Por día) bajan solo esa persona. Es lo que piden las empresas durante el mes o al
+liquidar a alguien. Desde la ficha, Empleado → Asistencia baja lo mismo con "Descargar .xlsx".
+
+**Marcó en otra empresa del grupo (Reunión 4, H-03):** en Marcaciones, una marcación hecha en un
+equipo de otra empresa del grupo se resalta y muestra el nombre de esa empresa junto a la sede. Cuenta
+para la empresa del contrato (`docs/11` C4/R3). El export a Galepso no cambia de formato.
 
 ## Consolidado — definiciones
 
@@ -50,11 +61,14 @@ ausencias.
 ## Código
 
 - `lib/attendance/reports.ts` — `companySummary`, `companyIncidents`, `periodPresets`.
-- `lib/export/reports.ts` — `buildSummaryXlsx`, `buildIncidentsXlsx`, `reportFileName`
-  (`<EMPRESA> Consolidado|Incidencias <desde>_<hasta>.xlsx`).
+- `lib/export/reports.ts` — `buildSummaryXlsx`, `buildIncidentsXlsx`, `buildDaysXlsx`, `reportFileName`
+  (`<EMPRESA [PERSONA]> Consolidado|Incidencias|Asistencia por día <desde>_<hasta>.xlsx`).
 - `app/admin/empresas/[id]/asistencia/ReportsView.tsx` — las dos vistas.
-- `app/admin/empresas/[id]/asistencia/reporte/route.ts` — la descarga (`?tipo=consolidado|incidencias`);
-  cada descarga queda en la auditoría (`attendance.report`).
+- `app/admin/empresas/[id]/asistencia/reporte/route.ts` — la descarga
+  (`?tipo=consolidado|incidencias|dias[&persona=][&estado=]`); cada descarga queda en la auditoría
+  (`attendance.report`).
+- `app/admin/empleados/[id]/asistencia/export/route.ts` — la descarga desde la ficha del empleado
+  (sus contratos dentro del alcance de la cuenta, `docs/18`).
 - Pruebas: `__tests__/attendanceReports.test.ts`; E2E en `e2e/asistencia.spec.ts` (incluye abrir el
   `.xlsx` descargado).
 

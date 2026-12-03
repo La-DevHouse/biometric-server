@@ -5,7 +5,7 @@ import { MobileList, MobileRow } from "@/components/ui/MobileRow";
 import { Tag } from "@/components/ui/Tag";
 import { DownloadBtn } from "@/components/ui/Btn";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { UrlFilters } from "@/components/admin/UrlFilters";
+import { UrlFilters, type UrlFilterField } from "@/components/admin/UrlFilters";
 import { PeriodPresets } from "@/components/admin/PeriodPresets";
 import { formatMinutes } from "@/lib/shiftTime";
 import { withReturn } from "@/lib/returnTo";
@@ -46,18 +46,23 @@ function ReportHeader({
   extraFilters,
   extraParams,
   info,
+  personaId,
+  personFilter,
 }: {
   companyId: number;
   vista: ReportVista;
   from: string;
   to: string;
   explicit: boolean;
-  extraFilters?: Parameters<typeof UrlFilters>[0]["fields"];
+  extraFilters?: UrlFilterField[];
   extraParams?: Record<string, string>;
   info?: React.ReactNode;
+  personaId: number | null;
+  personFilter?: UrlFilterField;
 }) {
   const today = dateKeyInTz(new Date(), DEFAULT_TZ);
-  const download = `/admin/empresas/${companyId}/asistencia/reporte?${new URLSearchParams({ tipo: vista, from, to }).toString()}`;
+  const persona: Record<string, string> = personaId != null ? { persona: String(personaId) } : {};
+  const download = `/admin/empresas/${companyId}/asistencia/reporte?${new URLSearchParams({ tipo: vista, from, to, ...persona }).toString()}`;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-3">
@@ -76,6 +81,7 @@ function ReportHeader({
                 { name: "from", label: "Desde", type: "date" },
                 { name: "to", label: "Hasta", type: "date" },
                 ...(extraFilters ?? []),
+                ...(personFilter ? [personFilter] : []),
               ]}
             />
           </Suspense>
@@ -84,7 +90,7 @@ function ReportHeader({
           </DownloadBtn>
         </div>
       </div>
-      <PeriodPresets basePath={`/admin/empresas/${companyId}/asistencia`} from={from} to={to} keep={{ vista, ...extraParams }} />
+      <PeriodPresets basePath={`/admin/empresas/${companyId}/asistencia`} from={from} to={to} keep={{ vista, ...extraParams, ...persona }} />
     </div>
   );
 }
@@ -93,9 +99,21 @@ function ReportHeader({
  * Empresa → Asistencia → Consolidado (Hito 5, docs/17): por contrato, los totales
  * del período como insumo de nómina. Sale de los días calculados por el motor.
  */
-export async function AttendanceSummaryView({ companyId, from: fromRaw, to: toRaw }: { companyId: number; from?: string; to?: string }) {
+export async function AttendanceSummaryView({
+  companyId,
+  from: fromRaw,
+  to: toRaw,
+  personaId = null,
+  personFilter,
+}: {
+  companyId: number;
+  from?: string;
+  to?: string;
+  personaId?: number | null;
+  personFilter?: UrlFilterField;
+}) {
   const { from, to } = resolveRange(fromRaw, toRaw);
-  const rows = await companySummary(companyId, from, to);
+  const rows = await companySummary(companyId, from, to, personaId);
   const computed = rows.some((r) => r.workdays || r.daysWorked || r.absences || r.incomplete || r.noScheduleDays);
   const total = rows.reduce(
     (t, r) => ({
@@ -112,7 +130,7 @@ export async function AttendanceSummaryView({ companyId, from: fromRaw, to: toRa
     }),
     { workdays: 0, daysWorked: 0, worked: 0, overtime: 0, lates: 0, lateMin: 0, earlies: 0, earlyMin: 0, absences: 0, incomplete: 0 }
   );
-  const back = `/admin/empresas/${companyId}/asistencia?${new URLSearchParams({ vista: "consolidado", from, to }).toString()}`;
+  const back = `/admin/empresas/${companyId}/asistencia?${new URLSearchParams({ vista: "consolidado", from, to, ...(personaId != null ? { persona: String(personaId) } : {}) }).toString()}`;
   const personHref = (r: SummaryRow) =>
     withReturn(`/admin/empleados/${r.employeeId}/asistencia?${new URLSearchParams({ from, to }).toString()}`, back);
 
@@ -124,6 +142,8 @@ export async function AttendanceSummaryView({ companyId, from: fromRaw, to: toRa
         from={from}
         to={to}
         explicit={!!(fromRaw || toRaw)}
+        personaId={personaId}
+        personFilter={personFilter}
         info={
           rows.length > 0 && (
             <span className="text-xs">
@@ -134,7 +154,10 @@ export async function AttendanceSummaryView({ companyId, from: fromRaw, to: toRa
         }
       />
       {rows.length === 0 ? (
-        <EmptyState title="Ningún contrato vigente en este período" description="Pruebe con otro rango de fechas." />
+        <EmptyState
+          title={personaId != null ? "Esta persona no tiene contrato vigente en este período" : "Ningún contrato vigente en este período"}
+          description="Pruebe con otro rango de fechas."
+        />
       ) : !computed ? (
         <EmptyState
           title="Todavía no hay días calculados en este período"
@@ -239,19 +262,23 @@ export async function AttendanceIncidentsView({
   from: fromRaw,
   to: toRaw,
   tipo,
+  personaId = null,
+  personFilter,
 }: {
   companyId: number;
   from?: string;
   to?: string;
   tipo?: string;
+  personaId?: number | null;
+  personFilter?: UrlFilterField;
 }) {
   const { from, to } = resolveRange(fromRaw, toRaw);
   const kind = KINDS.includes(tipo as IncidentKind) ? (tipo as IncidentKind) : null;
-  const all = await companyIncidents(companyId, from, to);
+  const all = await companyIncidents(companyId, from, to, personaId);
   const rows = kind ? all.filter((r) => r.kind === kind) : all;
   const counts = new Map<IncidentKind, number>();
   for (const r of all) counts.set(r.kind, (counts.get(r.kind) ?? 0) + 1);
-  const back = `/admin/empresas/${companyId}/asistencia?${new URLSearchParams({ vista: "incidencias", from, to, ...(kind ? { tipo: kind } : {}) }).toString()}`;
+  const back = `/admin/empresas/${companyId}/asistencia?${new URLSearchParams({ vista: "incidencias", from, to, ...(kind ? { tipo: kind } : {}), ...(personaId != null ? { persona: String(personaId) } : {}) }).toString()}`;
   const personHref = (employeeId: number) =>
     withReturn(`/admin/empleados/${employeeId}/asistencia?${new URLSearchParams({ from, to }).toString()}`, back);
   const detail = (r: (typeof rows)[number]) => {
@@ -278,6 +305,8 @@ export async function AttendanceIncidentsView({
         to={to}
         explicit={!!(fromRaw || toRaw)}
         extraParams={kind ? { tipo: kind } : undefined}
+        personaId={personaId}
+        personFilter={personFilter}
         extraFilters={[
           { name: "tipo", label: "Incidencia", type: "select", emptyLabel: "todas", options: KINDS.map((k) => ({ value: k, label: INCIDENT_LABEL[k] })) },
         ]}

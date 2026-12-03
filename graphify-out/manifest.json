@@ -335,7 +335,7 @@
     "semantic_hash": ""
   },
   "tsconfig.json": {
-    "mtime": 1796240647.6515543,
+    "mtime": 1796270541.7794905,
     "ast_hash": "ab575e944f15d39a5486cf9fca385c5e",
     "semantic_hash": ""
   },
@@ -415,8 +415,8 @@
     "semantic_hash": ""
   },
   "__tests__/attendanceReports.test.ts": {
-    "mtime": 1792413998.0654714,
-    "ast_hash": "0889df7ccadf61c98392f7d1711504e9",
+    "mtime": 1796270196.6683717,
+    "ast_hash": "8cf35ac395f77fce36ccdaf4478b8799",
     "semantic_hash": ""
   },
   "__tests__/auditLog.test.ts": {
@@ -435,8 +435,8 @@
     "semantic_hash": ""
   },
   "__tests__/companyAttendance.test.ts": {
-    "mtime": 1792377753.644848,
-    "ast_hash": "eb71288cd55344b2395eb6b71b0c30dc",
+    "mtime": 1796270141.4887588,
+    "ast_hash": "5a80090e25581d0c7b7b869372d4767a",
     "semantic_hash": ""
   },
   "__tests__/dashboard.test.ts": {
@@ -535,8 +535,8 @@
     "semantic_hash": ""
   },
   "app/admin/dispositivos/[devId]/usuarios/page.tsx": {
-    "mtime": 1796221968.2226303,
-    "ast_hash": "f3f5dd74a52aed39862011f972a50c38",
+    "mtime": 1796270119.1223996,
+    "ast_hash": "873e757925e72d22a341e43803de05f4",
     "semantic_hash": ""
   },
   "app/admin/dispositivos/actions.ts": {
@@ -550,8 +550,8 @@
     "semantic_hash": ""
   },
   "app/admin/empleados/[id]/asistencia/page.tsx": {
-    "mtime": 1792433742.1386788,
-    "ast_hash": "08114d28d1d4fe4f0d3282a4e58e3447",
+    "mtime": 1796270119.1233976,
+    "ast_hash": "0739155fd424797c4f668056f63894c4",
     "semantic_hash": ""
   },
   "app/admin/empleados/[id]/cedula/route.ts": {
@@ -585,33 +585,33 @@
     "semantic_hash": ""
   },
   "app/admin/empresas/[id]/asistencia/DaysView.tsx": {
-    "mtime": 1792433742.1376626,
-    "ast_hash": "188526f7dd8cf49962221bcc90d08e98",
+    "mtime": 1796270119.1246188,
+    "ast_hash": "6b7fcbf55ad42a0034ece64f83b7727f",
     "semantic_hash": ""
   },
   "app/admin/empresas/[id]/asistencia/ReportsView.tsx": {
-    "mtime": 1792433363.9179773,
-    "ast_hash": "a2c9d53a6743d944fbfb2a6bd097e043",
+    "mtime": 1796270119.12691,
+    "ast_hash": "ab1525160a23cabc16faa4718ac2c9e4",
     "semantic_hash": ""
   },
   "app/admin/empresas/[id]/asistencia/actions.ts": {
-    "mtime": 1792417952.6928005,
-    "ast_hash": "4758be590bf66ba253d640786b1c5884",
+    "mtime": 1796270119.1279085,
+    "ast_hash": "8edd7f2a24f633887a2506e2e667eb69",
     "semantic_hash": ""
   },
   "app/admin/empresas/[id]/asistencia/export/route.ts": {
-    "mtime": 1792418274.9729621,
-    "ast_hash": "d31d5b7c6312b65854df41503bad69cc",
+    "mtime": 1796270119.1289084,
+    "ast_hash": "cef69bdde2c5c16b2eb1b9e675747c9c",
     "semantic_hash": ""
   },
   "app/admin/empresas/[id]/asistencia/page.tsx": {
-    "mtime": 1792433304.5308294,
-    "ast_hash": "316532bd2ae2d60c055bccddb50e6afb",
+    "mtime": 1796270119.1299152,
+    "ast_hash": "68ad511ceb099f9d896a8c328aa1242b",
     "semantic_hash": ""
   },
   "app/admin/empresas/[id]/asistencia/reporte/route.ts": {
-    "mtime": 1792418274.9749951,
-    "ast_hash": "39611a7d66e6cf554cdc7c7b8012736c",
+    "mtime": 1796270119.1309097,
+    "ast_hash": "e7a70fdbfc93dab78fee80439dc28c2a",
     "semantic_hash": ""
   },
   "app/admin/empresas/[id]/empleados/actions.ts": {
@@ -730,8 +730,8 @@
     "semantic_hash": ""
   },
   "components/admin/AttendanceExportButton.tsx": {
-    "mtime": 1792378244.729254,
-    "ast_hash": "03a29a3eda444be8271b7853095701d3",
+    "mtime": 1796270119.1322534,
+    "ast_hash": "3639c16702416a7572d86a8eea333b68",
     "semantic_hash": ""
   },
   "components/admin/BusinessModelFormDialog.tsx": {
@@ -965,8 +965,8 @@
     "semantic_hash": ""
   },
   "components/admin/UrlFilters.tsx": {
-    "mtime": 1790807460.8054073,
-    "ast_hash": "4c94f45755735222b6ca316a19a0dac3",
+    "mtime": 1796270119.1332521,
+    "ast_hash": "018bc3691a78d94237d59ba5797dac4a",
     "semantic_hash": ""
   },
   "components/admin/useOperation.ts": {
@@ -1035,8 +1035,8 @@
     "semantic_hash": ""
   },
   "e2e/asistencia.spec.ts": {
-    "mtime": 1792433816.9384363,
-    "ast_hash": "8bdbdf293d48fb7ea92017d67c9cfa90",
+    "mtime": 1796270422.9691586,
+    "ast_hash": "3bd24c5221a31687bc7f4fbdded79cef",
     "semantic_hash": ""
   },
   "e2e/auditoria.spec.ts": {
@@ -1175,13 +1175,13 @@
     "semantic_hash": ""
   },
   "lib/attendance/queries.ts": {
-    "mtime": 1792418068.4765368,
-    "ast_hash": "175edef08beeaa21e553f4e50cb3a75c",
+    "mtime": 1796270119.1358366,
+    "ast_hash": "8aa69adbd27f14baf4286c0e660a2a03",
     "semantic_hash": ""
   },
   "lib/attendance/reports.ts": {
-    "mtime": 1792414036.7109842,
-    "ast_hash": "9dd46af87c499e308023ce770b4df6c2",
+    "mtime": 1796270119.138168,
+    "ast_hash": "8aff0580d16fde7c15c7a87dc1810584",
     "semantic_hash": ""
   },
   "lib/audit.ts": {
@@ -1200,8 +1200,8 @@
     "semantic_hash": ""
   },
   "lib/companyAttendance.ts": {
-    "mtime": 1792386107.1564486,
-    "ast_hash": "a6956c0f4e17a4bd8a7a5e50cdd13320",
+    "mtime": 1796270119.138168,
+    "ast_hash": "3e56754aaa71004e1b28e820958e4824",
     "semantic_hash": ""
   },
   "lib/dashboard.ts": {
@@ -1270,8 +1270,8 @@
     "semantic_hash": ""
   },
   "lib/export/reports.ts": {
-    "mtime": 1792413858.2791224,
-    "ast_hash": "3eee175f88413969f46a5689baddbf19",
+    "mtime": 1796270119.1404557,
+    "ast_hash": "393a7f778adfc10066378b72b518eb2b",
     "semantic_hash": ""
   },
   "lib/filterSummary.ts": {
@@ -1540,8 +1540,8 @@
     "semantic_hash": ""
   },
   ".claude/skills/procesar-reunion/references/glosario-asr.md": {
-    "mtime": 1796219880.3357725,
-    "ast_hash": "25e5091297a44521bd29b1607fa05cc8",
+    "mtime": 1796270119.1209033,
+    "ast_hash": "612bb3ef5927fe8892a4dac040d3db68",
     "semantic_hash": ""
   },
   ".claude/skills/procesar-reunion/references/plantillas.md": {
@@ -1560,8 +1560,8 @@
     "semantic_hash": ""
   },
   "docs/00-index.md": {
-    "mtime": 1796241048.2660794,
-    "ast_hash": "793128081aaf9fd90fe1ea26e1759445",
+    "mtime": 1796270311.4700012,
+    "ast_hash": "447ec53ec2a6fc4b7867ba83fb8f5aee",
     "semantic_hash": ""
   },
   "docs/01-requirements.md": {
@@ -1620,8 +1620,8 @@
     "semantic_hash": ""
   },
   "docs/11-ui-y-reportes.md": {
-    "mtime": 1792377807.3799505,
-    "ast_hash": "c2511a06ce58f713c99609df2dbaa35e",
+    "mtime": 1796270289.1190398,
+    "ast_hash": "5b889833d94662b03fc9213469a714c8",
     "semantic_hash": ""
   },
   "docs/12-importacion-adempiere.md": {
@@ -1645,8 +1645,8 @@
     "semantic_hash": ""
   },
   "docs/17-reportes.md": {
-    "mtime": 1792466293.9323785,
-    "ast_hash": "ac73bb0a4197e4e900ac5142184e14a2",
+    "mtime": 1796270282.981347,
+    "ast_hash": "b720190dc47f60ac3ebc646516b3b9b0",
     "semantic_hash": ""
   },
   "docs/18-perfiles-acceso.md": {
@@ -1795,8 +1795,48 @@
     "semantic_hash": ""
   },
   "docs/19-estado-proyecto.md": {
-    "mtime": 1796245648.9651442,
-    "ast_hash": "f07ad9da4761b7d8f1c06f2343db4830",
+    "mtime": 1796270311.471001,
+    "ast_hash": "7bdd441f28a61fd572e64bc071ff2f63",
+    "semantic_hash": ""
+  },
+  "app/admin/empleados/[id]/asistencia/export/route.ts": {
+    "mtime": 1796270039.0937226,
+    "ast_hash": "905a7d43703c355c6e2f530be7c8d8df",
+    "semantic_hash": ""
+  },
+  "components/admin/DeviceUserFilters.tsx": {
+    "mtime": 1796270525.1007009,
+    "ast_hash": "d8cb9c701990ff122a5dfd730a75b863",
+    "semantic_hash": ""
+  },
+  "docs/guias/conectar-equipo.md": {
+    "mtime": 1796270269.104977,
+    "ast_hash": "cfcd2d7d94c93f673b07032272c27d66",
+    "semantic_hash": ""
+  },
+  "docs/reuniones/reunion-4/00-transcripcion-limpia.md": {
+    "mtime": 1796251306.5163805,
+    "ast_hash": "8759f29481ccbec048f50f6ef8650869",
+    "semantic_hash": ""
+  },
+  "docs/reuniones/reunion-4/02-resumen.md": {
+    "mtime": 1796251510.0931988,
+    "ast_hash": "6a89ad44a4b91ab9de9eb8b3bd05b7e3",
+    "semantic_hash": ""
+  },
+  "docs/reuniones/reunion-4/03-hallazgos.md": {
+    "mtime": 1796251684.2967625,
+    "ast_hash": "7744c0d2cf86506f87796639aee4f717",
+    "semantic_hash": ""
+  },
+  "docs/reuniones/reunion-4/04-implicaciones-modelo-datos.md": {
+    "mtime": 1796251704.3679676,
+    "ast_hash": "e516468fc9f48fd4a64db318d1beb1f7",
+    "semantic_hash": ""
+  },
+  "docs/reuniones/reunion-4/05-punch-list.md": {
+    "mtime": 1796270302.66724,
+    "ast_hash": "57012d964354fb1a9ba9f49380716407",
     "semantic_hash": ""
   }
 }

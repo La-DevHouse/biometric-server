@@ -16,6 +16,7 @@ const engine = require("../lib/attendance/engine") as typeof import("../lib/atte
 const reports = require("../lib/attendance/reports") as typeof import("../lib/attendance/reports");
 const xlsx = require("../lib/export/reports") as typeof import("../lib/export/reports");
 const corrections = require("../lib/attendance/corrections") as typeof import("../lib/attendance/corrections");
+const queries = require("../lib/attendance/queries") as typeof import("../lib/attendance/queries");
 const { prisma } = db;
 
 const P = `REP_${Date.now()}_`;
@@ -154,6 +155,27 @@ test("consolidado e incidencias de una semana, y sus .xlsx", async () => {
   assert.deepEqual([ws2.getCell("A7").value, ws2.getCell("D7").value, ws2.getCell("E7").value], ["05/10/2026", "Tardanza", 30]);
   assert.deepEqual([ws2.getCell("D10").value, ws2.getCell("G10").value, ws2.getCell("H10").value], ["Marcación agregada a mano", "Olvidó marcar la salida", "Supervisora"]);
   assert.equal(xlsx.reportFileName("ACME: S.A.", "Consolidado", "2026-10-01", "2026-10-15"), "ACME S.A. Consolidado 20261001_20261015.xlsx");
+
+  // Una sola persona (Reunión 4, H-01): consolidado, incidencias y días, solo de Beto.
+  const sumB = await reports.companySummary(company.id, "2026-10-05", "2026-10-11", beto.employeeId);
+  assert.deepEqual(sumB.map((s) => s.employmentId), [beto.employmentId]);
+  const incB = await reports.companyIncidents(company.id, "2026-10-05", "2026-10-11", beto.employeeId);
+  assert.equal(incB.length, inc.length, "todas las incidencias eran de Beto");
+  assert.equal((await reports.companyIncidents(company.id, "2026-10-05", "2026-10-11", ana.employeeId)).length, 0);
+  const daysB = await queries.companyAttendanceDays(company.id, { from: "2026-10-05", to: "2026-10-11", employeeId: beto.employeeId });
+  assert.ok(daysB.length > 0 && daysB.every((d) => d.employeeId === beto.employeeId));
+  const countsB = await queries.companyAttendanceDayCounts(company.id, "2026-10-05", "2026-10-11", beto.employeeId);
+  assert.equal([...countsB.values()].reduce((x, y) => x + y, 0), daysB.length);
+
+  // .xlsx por día (H-09): del más viejo al más reciente, horas como números.
+  const wb3 = new ExcelJS.Workbook();
+  await wb3.xlsx.load(
+    (await xlsx.buildDaysXlsx({ title: "Asistencia por día", subtitle: "ACME · Beto", from: "2026-10-05", to: "2026-10-11", generatedAt: new Date(), rows: daysB })) as never
+  );
+  const ws3 = wb3.getWorksheet("Por día")!;
+  assert.deepEqual([ws3.getCell("A1").value, ws3.getCell("A2").value, ws3.getCell("A6").value], ["Asistencia por día", "ACME · Beto", "Fecha"]);
+  assert.deepEqual([ws3.getCell("A7").value, ws3.getCell("F7").value, ws3.getCell("G7").value, ws3.getCell("J7").value], ["05/10/2026", "08:30", "16:00", 30]);
+  assert.equal(xlsx.reportFileName("ACME Pérez, Beto", "Asistencia por día", "2026-10-05", "2026-10-11"), "ACME Pérez, Beto Asistencia por día 20261005_20261011.xlsx");
 });
 
 test("períodos a un clic: quincenas y meses, sin pasar de ayer", () => {
