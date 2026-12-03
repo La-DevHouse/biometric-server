@@ -53,7 +53,7 @@ export default async function DeviceUsersPage({
   searchParams,
 }: {
   params: Promise<{ devId: string }>;
-  searchParams: Promise<{ q?: string; ver?: string }>;
+  searchParams: Promise<{ q?: string; ver?: string; ids?: string }>;
 }) {
   await initDb();
   const { devId } = await params;
@@ -165,14 +165,17 @@ export default async function DeviceUsersPage({
   // los pendientes de arriba siguen siendo de todo el equipo.
   const q = norm((sp.q ?? "").trim());
   const ver = sp.ver === "sin-empleado" || sp.ver === "con-empleado" ? sp.ver : null;
+  // ?ids=: IDs exactos, para llegar desde un aviso de Inicio a los casos puntuales.
+  const onlyIds = sp.ids ? new Set(sp.ids.split(",").map((x) => x.trim()).filter(Boolean)) : null;
   const shown = users.filter((u) => {
+    if (onlyIds && !onlyIds.has(u.user_id)) return false;
     const eid = state.employeeByUser.get(u.user_id);
     if (ver === "sin-empleado" && eid) return false;
     if (ver === "con-empleado" && !eid) return false;
     if (!q) return true;
     return [u.user_id, u.user_name ?? "", eid ? (empName.get(eid) ?? "") : ""].some((s) => norm(s).includes(q));
   });
-  const filtered = q !== "" || ver !== null;
+  const filtered = q !== "" || ver !== null || onlyIds !== null;
 
   const employeeCell = (userId: string) => {
     const eid = state.employeeByUser.get(userId);
@@ -288,6 +291,14 @@ export default async function DeviceUsersPage({
           {filtered && (
             <p className="m-0 text-sm text-text/75">
               Mostrando {shown.length} de {users.length}
+              {onlyIds && (
+                <>
+                  {" "}· los ID {[...onlyIds].join(", ")} ·{" "}
+                  <Link href={`/admin/dispositivos/${encodeURIComponent(devId)}/usuarios`} className="text-accent no-underline hover:underline">
+                    Ver todos
+                  </Link>
+                </>
+              )}
             </p>
           )}
         </div>

@@ -58,7 +58,11 @@ export interface Dashboard {
   attention: {
     withoutSchedule: number;
     unmatchedIds: number;
+    /** Esos IDs, por equipo: para ir directo a ellos en Equipo → Usuarios. */
+    unmatchedByDevice: { devId: string; name: string; userIds: string[] }[];
     pendingHolds: number;
+    /** Equipos con bajas frenadas esperando aprobación. */
+    holdDevices: { devId: string; name: string }[];
     corrections7d: number;
     /** En línea y ya sincronizados, pero sin ninguna marcación del último año. */
     withoutRecentMarks: { devId: string; name: string }[];
@@ -137,15 +141,17 @@ export async function dashboard(companyIds: number[] | null): Promise<Dashboard>
        WHERE al.io_time LIKE ${todayPrefix + "%"}
          AND (${ids}::int[] IS NULL OR s.company_id = ANY(${ids}::int[]))`,
     // IDs de equipo con marcaciones en los últimos 7 días que no son de ningún empleado.
-    prisma.$queryRaw<{ n: number }[]>`
-      SELECT count(DISTINCT (al.dev_id, al.user_id))::int AS n
+    prisma.$queryRaw<{ dev_id: string; user_id: string }[]>`
+      SELECT DISTINCT al.dev_id, al.user_id
         FROM attendance_logs al
         JOIN devices d ON d.dev_id = al.dev_id
         JOIN site s ON s.id = d.site_id
        WHERE al.io_time >= ${weekAgo} AND al.employee_id IS NULL
          AND (${ids}::int[] IS NULL OR s.company_id = ANY(${ids}::int[]))
          AND NOT EXISTS (SELECT 1 FROM employee e WHERE regexp_replace(e.national_id, '\\D', '', 'g') = al.user_id)`,
-    ids === null ? prisma.sync_hold.count({ where: { resolved_at: null } }) : Promise.resolve(0),
+    ids === null
+      ? prisma.sync_hold.findMany({ where: { resolved_at: null }, select: { dev_id: true }, distinct: ["dev_id"] })
+      : Promise.resolve([] as { dev_id: string }[]),
     prisma.attendance_correction.count({
       where: {
         revoked_at: null,
@@ -218,6 +224,17 @@ export async function dashboard(companyIds: number[] | null): Promise<Dashboard>
     .map((d) => ({ devId: d.dev_id, name: d.name || d.dev_id, fp: d.stat_fp_count!, full: d.stat_fp_count! >= deviceCapacity() }))
     .sort((a, b) => b.fp - a.fp);
 
+  // Avisos que llevan al caso exacto: por equipo, con su nombre.
+  const deviceName = new Map(devices.map((d) => [d.dev_id, d.name || d.dev_id]));
+  const unmatchedMap = new Map<string, string[]>();
+  for (const u of unmatched) unmatchedMap.set(u.dev_id, [...(unmatchedMap.get(u.dev_id) ?? []), u.user_id]);
+  const unmatchedByDevice = [...unmatchedMap]
+    .map(([devId, userIds]) => ({ devId, name: deviceName.get(devId) ?? devId, userIds: userIds.sort() }))
+    .sort((a, b) => b.userIds.length - a.userIds.length || a.name.localeCompare(b.name, "es"));
+  const holdDevices = holds
+    .map((h) => ({ devId: h.dev_id, name: deviceName.get(h.dev_id) ?? h.dev_id }))
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+
   return {
     today,
     yesterday,
@@ -242,8 +259,10 @@ export async function dashboard(companyIds: number[] | null): Promise<Dashboard>
     perCompany,
     attention: {
       withoutSchedule: perCompany.reduce((t, c) => t + c.withoutSchedule, 0),
-      unmatchedIds: n(unmatched[0]?.n),
-      pendingHolds: holds,
+      unmatchedIds: unmatched.length,
+      unmatchedByDevice,
+      pendingHolds: holdDevices.length,
+      holdDevices,
       corrections7d: corrections,
       withoutRecentMarks,
       fullDevices,

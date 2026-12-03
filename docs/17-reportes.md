@@ -83,7 +83,12 @@ La pantalla de Inicio resume, dentro del alcance de la cuenta (`docs/18`): equip
 marcaciones de hoy, personas con contrato e incidencias; el **último día laborable** calculado
 (ayer, o el viernes si es lunes) por estado; **"Requiere atención"** (equipos sin conexión, equipos
 sin sede —solo administradores—, contratos sin horario, IDs de equipo sin empleado en 7 días, bajas
-frenadas por aprobar, correcciones manuales de la semana); una tabla **por empresa** de ese día,
+frenadas por aprobar, correcciones manuales de la semana). Desde 2026-12-03 (Reunión 4) cada aviso
+lleva al **caso exacto**: los equipos o empresas afectados son enlaces propios (hasta 6, "y N más"), y con
+un solo caso el título va directo a él. Destinos: el equipo; sus Usuarios filtrados por los IDs exactos
+(`?ids=`); el recuadro de bajas frenadas del equipo (`#bajas`); los empleados sin horario de la empresa
+(`?horario=sin`, que también deja "Asignar horario" solo con ellos). Prueba E2E: `e2e/inicio-atencion.spec.ts`.
+Una tabla **por empresa** de ese día,
 ordenada por incidencias, con enlaces a su "Por día" filtrado; y las últimas marcaciones con el
 nombre de la persona. Código: `lib/dashboard.ts`, `app/admin/page.tsx`; prueba `__tests__/dashboard.test.ts`.
 "Hoy" es el día de Caracas (antes salía de la zona horaria del servidor).

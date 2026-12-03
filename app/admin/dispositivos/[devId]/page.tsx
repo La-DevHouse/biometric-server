@@ -230,7 +230,7 @@ export default async function DeviceDetailPage({ params }: { params: Promise<{ d
           .
         </p>
         {openHold && (
-          <div className="flex flex-col gap-2 border border-accent2 p-3">
+          <div id="bajas" className="flex scroll-mt-4 flex-col gap-2 border border-accent2 p-3">
             <p className="m-0 text-sm">
               <strong>Bajas frenadas:</strong> la última corrida quitaría{" "}
               {(openHold.planned_removals as unknown[]).length} usuario(s) de este equipo, más de lo que se permite de

@@ -42,7 +42,7 @@ export default async function EmpresaEmpleadosPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ sede?: string }>;
+  searchParams: Promise<{ sede?: string; horario?: string }>;
 }) {
   const id = Number((await params).id);
   if (!Number.isFinite(id)) notFound();
@@ -55,12 +55,17 @@ export default async function EmpresaEmpleadosPage({
   if (!company) notFound();
   // Sede del contrato (informativa): solo se muestra y se filtra si la empresa tiene varias.
   const multiSite = company.sites.filter((s) => s.status === "active").length > 1;
-  const sede = (await searchParams).sede ?? "";
+  const sp = await searchParams;
+  const sede = sp.sede ?? "";
   const siteFilter = !multiSite || !sede ? {} : sede === "ninguna" ? { site_id: null } : { site_id: Number(sede) };
+  // ?horario=sin: los contratos vigentes sin horario (aviso de Inicio). "Asignar horario"
+  // abre entonces solo con ellos.
+  const withoutSchedule = sp.horario === "sin";
+  const scheduleFilter = withoutSchedule ? { schedule_group_id: null } : {};
 
   const [contracts, scopeDevices] = await Promise.all([
     prisma.employment.findMany({
-      where: { company_id: id, ...activeEmploymentWhere(), ...siteFilter },
+      where: { company_id: id, ...activeEmploymentWhere(), ...siteFilter, ...scheduleFilter },
       include: {
         employee: { select: { id: true, first_name: true, last_name: true, national_id: true } },
         position: { select: { name: true } },
@@ -171,35 +176,48 @@ export default async function EmpresaEmpleadosPage({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="m-0 text-sm text-text/75">
-          {rows.length} {rows.length === 1 ? "persona" : "personas"} con contrato vigente · {total} equipo(s) en su
+          {rows.length} {rows.length === 1 ? "persona" : "personas"} con contrato vigente{withoutSchedule ? " sin horario" : ""} · {total} equipo(s) en su
           alcance{" "}
           <span className="text-text/60">(sedes de la empresa, y de su grupo si comparte empleados)</span>
         </p>
-        {multiSite && (
-          <Suspense fallback={<div className="h-(--control-h) w-(--control-h)" />}>
-            <UrlFilters
-              fields={[
-                {
-                  name: "sede",
-                  label: "Sede",
-                  type: "select",
-                  emptyLabel: "— todas —",
-                  options: [
-                    ...company.sites.map((s) => ({ value: String(s.id), label: s.status === "active" ? s.name : `${s.name} (inactiva)` })),
-                    { value: "ninguna", label: "Sin sede asignada" },
-                  ],
-                },
-              ]}
-            />
-          </Suspense>
-        )}
+        <Suspense fallback={<div className="h-(--control-h) w-(--control-h)" />}>
+          <UrlFilters
+            fields={[
+              ...(multiSite
+                ? [
+                    {
+                      name: "sede",
+                      label: "Sede",
+                      type: "select" as const,
+                      emptyLabel: "— todas —",
+                      options: [
+                        ...company.sites.map((s) => ({ value: String(s.id), label: s.status === "active" ? s.name : `${s.name} (inactiva)` })),
+                        { value: "ninguna", label: "Sin sede asignada" },
+                      ],
+                    },
+                  ]
+                : []),
+              {
+                name: "horario",
+                label: "Horario",
+                type: "select" as const,
+                emptyLabel: "— todos —",
+                options: [{ value: "sin", label: "Sin horario" }],
+              },
+            ]}
+          />
+        </Suspense>
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState
-          title="Sin contratos vigentes"
-          description="Cuando alguien tenga un contrato con esta empresa, va a aparecer aquí y se enrola solo en los equipos de su alcance."
-        />
+        withoutSchedule ? (
+          <EmptyState title="Todos tienen horario" description="Ningún contrato vigente está sin horario con este filtro." />
+        ) : (
+          <EmptyState
+            title="Sin contratos vigentes"
+            description="Cuando alguien tenga un contrato con esta empresa, va a aparecer aquí y se enrola solo en los equipos de su alcance."
+          />
+        )
       ) : (
         <>
           <div className="hidden md:block">

@@ -33,17 +33,22 @@ export default async function InicioPage() {
   const isYesterday = d.summaryDay === d.yesterday;
   const dayTitle = `${isYesterday ? "Ayer" : "Último día laborable"}, ${weekday(d.summaryDay)} ${fmtYmd(d.summaryDay)}`;
 
-  // Lo que conviene revisar, solo si hay algo.
-  const attention: { label: string; detail: string; href?: string }[] = [];
-  if (d.devices.offline.length)
+  // Lo que conviene revisar, solo si hay algo. Cada aviso lleva al caso exacto: con un
+  // solo caso, el título va directo a él; con varios, a la lista filtrada, y debajo
+  // cada caso es su propio enlace (Reunión 4).
+  type Case = { text: string; href: string };
+  const attention: { label: string; detail?: string; href?: string; cases?: Case[]; more?: number }[] = [];
+  const MAX_CASES = 6;
+  const deviceUrl = (devId: string, rest = "") => `/admin/dispositivos/${encodeURIComponent(devId)}${rest}`;
+  if (d.devices.offline.length) {
+    const off = d.devices.offline;
     attention.push({
-      label: `${d.devices.offline.length} equipo${d.devices.offline.length === 1 ? "" : "s"} sin conexión`,
-      detail: d.devices.offline
-        .slice(0, 4)
-        .map((x) => `${x.name} (${formatRelativeTime(x.lastSeen)})`)
-        .join(", ") + (d.devices.offline.length > 4 ? "…" : ""),
-      href: "/admin/dispositivos?estado=offline",
+      label: `${off.length} equipo${off.length === 1 ? "" : "s"} sin conexión`,
+      href: off.length === 1 ? deviceUrl(off[0].devId) : "/admin/dispositivos?estado=offline",
+      cases: off.slice(0, MAX_CASES).map((x) => ({ text: `${x.name} (${formatRelativeTime(x.lastSeen)})`, href: deviceUrl(x.devId) })),
+      more: off.length - MAX_CASES,
     });
+  }
   if (d.attention.fullDevices.length) {
     const fd = d.attention.fullDevices;
     const full = fd.filter((x) => x.full).length;
@@ -51,16 +56,20 @@ export default async function InicioPage() {
       label: full
         ? `${full} equipo${full === 1 ? "" : "s"} lleno${full === 1 ? "" : "s"} de huellas${fd.length > full ? ` y ${fd.length - full} casi lleno${fd.length - full === 1 ? "" : "s"}` : ""}`
         : `${fd.length} equipo${fd.length === 1 ? "" : "s"} casi lleno${fd.length === 1 ? "" : "s"} de huellas`,
-      detail: `${fd.slice(0, 4).map((x) => `${x.name} (${x.fp})`).join(", ")}${fd.length > 4 ? "…" : ""}. Sin espacio no se copian huellas: un administrador puede liberarlo con “Recortar huellas”.`,
-      href: fd.length === 1 ? `/admin/dispositivos/${fd[0].devId}/usuarios` : "/admin/dispositivos",
+      detail: "Sin espacio no se copian huellas: un administrador puede liberarlo con “Recortar huellas” en Usuarios.",
+      href: fd.length === 1 ? deviceUrl(fd[0].devId, "/usuarios") : undefined,
+      cases: fd.slice(0, MAX_CASES).map((x) => ({ text: `${x.name} (${x.fp})`, href: deviceUrl(x.devId, "/usuarios") })),
+      more: fd.length - MAX_CASES,
     });
   }
   if (d.attention.withoutRecentMarks.length) {
     const noMarks = d.attention.withoutRecentMarks;
     attention.push({
       label: `${noMarks.length} equipo${noMarks.length === 1 ? "" : "s"} en línea sin marcaciones del último año`,
-      detail: `${noMarks.slice(0, 4).map((x) => x.name).join(", ")}${noMarks.length > 4 ? "…" : ""}: revise su fecha y hora, si tiene la memoria llena, y el sistema que usaba antes.`,
-      href: noMarks.length === 1 ? `/admin/dispositivos/${noMarks[0].devId}` : "/admin/dispositivos",
+      detail: "Revise su fecha y hora, si tiene la memoria llena, y el sistema que usaba antes.",
+      href: noMarks.length === 1 ? deviceUrl(noMarks[0].devId) : undefined,
+      cases: noMarks.slice(0, MAX_CASES).map((x) => ({ text: x.name, href: deviceUrl(x.devId) })),
+      more: noMarks.length - MAX_CASES,
     });
   }
   if (access.isAdmin && d.devices.unassigned)
@@ -69,22 +78,38 @@ export default async function InicioPage() {
       detail: "Se conectaron pero no están asignados: no sincronizan huellas ni cuentan marcaciones.",
       href: "/admin/dispositivos?estado=pendiente",
     });
-  if (d.attention.withoutSchedule)
+  if (d.attention.withoutSchedule) {
+    const ws = d.perCompany.filter((c) => c.withoutSchedule > 0).sort((a, b) => b.withoutSchedule - a.withoutSchedule);
+    const url = (id: number) => `/admin/empresas/${id}/empleados?horario=sin`;
     attention.push({
       label: `${d.attention.withoutSchedule} contrato${d.attention.withoutSchedule === 1 ? "" : "s"} vigente${d.attention.withoutSchedule === 1 ? "" : "s"} sin horario`,
-      detail: "Solo cuentan horas: sin tardanzas ni ausencias. Asígneles uno en Empresa → Empleados.",
+      detail: "Solo cuentan horas: sin tardanzas ni ausencias. Cada enlace abre los empleados sin horario de esa empresa, listos para “Asignar horario”.",
+      href: ws.length === 1 ? url(ws[0].id) : undefined,
+      cases: ws.slice(0, MAX_CASES).map((c) => ({ text: `${c.name} (${c.withoutSchedule})`, href: url(c.id) })),
+      more: ws.length - MAX_CASES,
     });
-  if (d.attention.unmatchedIds)
+  }
+  if (d.attention.unmatchedIds) {
+    const um = d.attention.unmatchedByDevice;
+    const url = (x: (typeof um)[number]) => deviceUrl(x.devId, `/usuarios?ids=${encodeURIComponent(x.userIds.join(","))}`);
     attention.push({
       label: `${d.attention.unmatchedIds} ID${d.attention.unmatchedIds === 1 ? "" : "s"} de equipo sin empleado`,
-      detail: "Marcaron en los últimos 7 días con un ID que no es la cédula de nadie registrado: no salen en el export.",
+      detail: "Marcaron en los últimos 7 días con un ID que no es la cédula de nadie registrado: no salen en el export. Corríjalos con “Cambiar ID” en el equipo.",
+      href: um.length === 1 ? url(um[0]) : undefined,
+      cases: um.slice(0, MAX_CASES).map((x) => ({ text: `${x.name} (ID ${x.userIds.join(", ")})`, href: url(x) })),
+      more: um.length - MAX_CASES,
     });
-  if (d.attention.pendingHolds)
+  }
+  if (d.attention.pendingHolds) {
+    const hd = d.attention.holdDevices;
     attention.push({
       label: `${d.attention.pendingHolds} baja${d.attention.pendingHolds === 1 ? "" : "s"} de equipo por aprobar`,
       detail: "La sincronización frenó un borrado grande de usuarios y espera su aprobación en el equipo.",
-      href: "/admin/dispositivos",
+      href: hd.length === 1 ? deviceUrl(hd[0].devId, "#bajas") : undefined,
+      cases: hd.slice(0, MAX_CASES).map((x) => ({ text: x.name, href: deviceUrl(x.devId, "#bajas") })),
+      more: hd.length - MAX_CASES,
     });
+  }
   if (d.attention.corrections7d)
     attention.push({
       label: `${d.attention.corrections7d} corrección${d.attention.corrections7d === 1 ? "" : "es"} manual${d.attention.corrections7d === 1 ? "" : "es"} esta semana`,
@@ -161,7 +186,20 @@ export default async function InicioPage() {
                 ) : (
                   <span className="text-sm font-semibold">{a.label}</span>
                 )}
-                <CardMeta>{a.detail}</CardMeta>
+                {a.cases && a.cases.length > 0 && (
+                  <CardMeta>
+                    {a.cases.map((c, i) => (
+                      <span key={c.href}>
+                        {i > 0 && ", "}
+                        <Link href={c.href} className="text-accent no-underline hover:underline">
+                          {c.text}
+                        </Link>
+                      </span>
+                    ))}
+                    {(a.more ?? 0) > 0 && ` y ${a.more} más`}
+                  </CardMeta>
+                )}
+                {a.detail && <CardMeta>{a.detail}</CardMeta>}
               </li>
             ))}
           </ul>

@@ -19,6 +19,7 @@ const SEED = String(Date.now() % 1_000_000).padStart(6, "0");
 const created = { companies: [] as number[], employees: [] as number[], devices: [] as string[] };
 
 after(async () => {
+  await prisma.sync_hold.deleteMany({ where: { dev_id: { in: created.devices } } });
   await prisma.attendance_logs.deleteMany({ where: { dev_id: { in: created.devices } } });
   await prisma.attendance_day.deleteMany({ where: { employee_id: { in: created.employees } } });
   await prisma.employment.deleteMany({ where: { employee_id: { in: created.employees } } });
@@ -73,6 +74,9 @@ test("ayer por empresa, atención y alcance", async () => {
   assert.deepEqual(a.perCompany.map((c) => [c.id, c.contracts, c.withoutSchedule]), [[A.id, 3, 3]]);
   assert.equal(a.attention.withoutSchedule, 3);
   assert.equal(a.attention.unmatchedIds, 1, "el ID 999 no es de nadie");
+  // Cada aviso lleva al caso exacto (Reunión 4): el equipo y el ID.
+  assert.deepEqual(a.attention.unmatchedByDevice, [{ devId: A.dev, name: A.dev, userIds: ["999"] }]);
+  assert.deepEqual(a.attention.holdDevices, [], "las bajas frenadas solo las ve quien ve todo");
   assert.equal(a.marksToday, 1);
   assert.deepEqual(a.devices.offline.map((x) => x.devId), [A.dev]);
   assert.equal(a.devices.unassigned, 0);
@@ -83,4 +87,9 @@ test("ayer por empresa, atención y alcance", async () => {
   const both = await dashboard([A.id, B.id]);
   assert.deepEqual(both.perCompany.map((c) => c.id), [A.id, B.id]);
   assert.equal(both.recent.find((r) => r.device === B.dev)?.employeeId, b1.id);
+
+  // Bajas frenadas: el equipo exacto, para ir directo a aprobarlas.
+  await prisma.sync_hold.create({ data: { dev_id: A.dev, planned_removals: [{ user_id: "1" }] } });
+  const all = await dashboard(null);
+  assert.ok(all.attention.holdDevices.some((h) => h.devId === A.dev));
 });

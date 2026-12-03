@@ -86,6 +86,17 @@ async function main() {
     oldUser = { userId, candidate: await person(3, "Carla", "Vieja") };
   }
 
+  // --atencion: casos para los avisos de Inicio (Reunión 4): un ID sin empleado que marcó
+  // hoy y una baja frenada esperando aprobación en el equipo.
+  let attention: { strayId: string } | undefined;
+  if (process.argv.includes("--atencion")) {
+    const strayId = `88${seed}`;
+    await runAsync(`INSERT INTO users (dev_id, user_id, user_name, user_privilege) VALUES (?, ?, 'Suelto X', 'USER')`, [devId, strayId]);
+    await mark(strayId, `${today.replace(/-/g, "")}070000`);
+    await prisma.sync_hold.create({ data: { dev_id: devId, planned_removals: [{ user_id: strayId }] } });
+    attention = { strayId };
+  }
+
   // --huellas-de-mas: el equipo casi lleno (950 de 1 000) y Ana con 3 huellas en él (Recortar huellas).
   if (process.argv.includes("--huellas-de-mas")) {
     await prisma.devices.update({ where: { dev_id: devId }, data: { stat_fp_count: 950 } });
@@ -106,6 +117,7 @@ async function main() {
       beto,
       devId,
       oldUser,
+      attention,
     })
   );
   await prisma.$disconnect();
